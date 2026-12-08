@@ -1,0 +1,148 @@
+#!/usr/bin/env node
+// Full build and verification pipeline for baudtrail.
+// 1. Verifies history citations, DOS 3.3 data safety and pure ASCII.
+// 2. Runs the Applesoft language-rule auditor (tools/AUDIT.bas) via pinned jsbasic.
+// 3. Runs all Applesoft unit tests and E2E playthroughs via pinned jsbasic.
+// 4. Tokenizes all Applesoft sources and packs build/baudtrail.dsk via pinned AppleCommander 16.0.
+// 5. Enforces the 24 KB tokenized RAM budget and verifies bit-for-bit deterministic disk rebuilds.
+
+import crypto from "node:crypto";
+import fs from "node:fs";
+import path from "node:path";
+import { spawnSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const REPO_ROOT = path.resolve(__dirname, "..");
+const BUILD_DIR = path.join(REPO_ROOT, "build");
+const MAX_PROGRAM_BYTES = 24576;
+const MAIN_RAM_BYTES = 36863;
+
+function resolveAppleCommander() {
+  if (process.env.AC_BIN && fs.existsSync(process.env.AC_BIN)) {
+    return { cmd: process.env.AC_BIN, prefixArgs: [] };
+  }
+  if (process.env.AC_JAR && fs.existsSync(process.env.AC_JAR)) {
+    return { cmd: "java", prefixArgs: ["-jar", process.env.AC_JAR] };
+  }
+  const toolsDir = path.join(REPO_ROOT, ".agents", "tools");
+  const candidates = [
+    path.join(toolsDir, "ac-windows-amd64-16.0.exe"),
+    path.join(toolsDir, "ac-linux-amd64-16.0"),
+    path.join(toolsDir, "ac-linux-aarch64-16.0"),
+    path.join(toolsDir, "ac-mac-aarch64-16.0"),
+    path.join(toolsDir, "ac-mac-x86_64-16.0")
+  ];
+  for (const c of candidates) {
+    if (fs.existsSync(c)) return { cmd: c, prefixArgs: [] };
+  }
+  const jar = path.join(toolsDir, "AppleCommander-ac-16.0.jar");
+  if (fs.existsSync(jar)) return { cmd: "java", prefixArgs: ["-jar", jar] };
+
+  throw new Error(
+    "AppleCommander 16.0 not found. Set AC_BIN or AC_JAR, or download the 16.0 binary into .agents/tools/"
+  );
+}
+
+function runAc(ac, args, stdinBuf = null) {
+  const res = spawnSync(ac.cmd, [...ac.prefixArgs, ...args], {
+    input: stdinBuf,
+    encoding: "utf8"
+  });
+  if (res.status !== 0) {
+    throw new Error(`AppleCommander failed (${args.join(" ")}):\n${res.stdout}\n${res.stderr}`);
+  }
+  return res.stdout;
+}
+
+function runNodeScript(relPath) {
+  const full = path.join(REPO_ROOT, relPath);
+  const res = spawnSync(process.execPath, [full], { stdio: "inherit" });
+  if (res.status !== 0) {
+    process.exit(res.status || 1);
+  }
+}
+
+function buildDiskImage(ac, targetDsk) {
+  if (fs.existsSync(targetDsk)) fs.unlinkSync(targetDsk);
+  runAc(ac, ["-dos140", targetDsk]);
+
+  const basEntries = [
+    { diskName: "BAUDTRAIL", file: path.join(REPO_ROOT, "src", "BAUDTRAIL.bas") },
+    { diskName: "AUDIT", file: path.join(REPO_ROOT, "tools", "AUDIT.bas") }
+  ];
+  for (const entry of basEntries) {
+    const src = fs.readFileSync(entry.file);
+    runAc(ac, ["-bas", targetDsk, entry.diskName], src);
+  }
+
+  const txtEntries = ["NODES.TXT", "CARDS.TXT", "EVENTS.TXT"];
+  for (const name of txtEntries) {
+    const data = fs.readFileSync(path.join(REPO_ROOT, "src", name));
+    runAc(ac, ["-ptx", targetDsk, name], data);
+  }
+}
+
+function sha256File(filePath) {
+  const h = crypto.createHash("sha256");
+  h.update(fs.readFileSync(filePath));
+  return h.digest("hex");
+}
+
+const skipChecks = process.argv.includes("--skip-checks");
+if (!skipChecks) {
+  console.log("=== Step 1: History, data safety and pure-ASCII checks ===");
+  runNodeScript("tools/verify_history.mjs");
+  console.log("\n=== Step 2: Applesoft language-rule audit (AUDIT.bas) ===");
+  runNodeScript("tools/run_audit.mjs");
+  console.log("\n=== Step 3: Applesoft unit tests and E2E playthroughs ===");
+  runNodeScript("tools/run_tests.mjs");
+}
+
+console.log("\n=== Step 4: Tokenize and build 140K DOS 3.3 disk image ===");
+const ac = resolveAppleCommander();
+fs.mkdirSync(BUILD_DIR, { recursive: true });
+
+const dskMain = path.join(BUILD_DIR, "baudtrail.dsk");
+const dskVerify = path.join(BUILD_DIR, "baudtrail.verify.dsk");
+buildDiskImage(ac, dskMain);
+buildDiskImage(ac, dskVerify);
+
+const listing = runAc(ac, ["-ll", dskMain]);
+process.stdout.write(listing);
+
+// Parse tokenized byte size of BAUDTRAIL from ac -ll output
+const match = listing.match(/^\s*A\s+BAUDTRAIL\s+([\d,]+)\s+/m);
+if (!match) {
+  throw new Error("Could not find tokenized BAUDTRAIL entry in disk listing");
+}
+const progBytes = Number(match[1].replace(/,/g, ""));
+const freeRam = MAIN_RAM_BYTES - progBytes;
+console.log(
+  `Memory budget: BAUDTRAIL tokenized = ${progBytes} bytes / ${MAX_PROGRAM_BYTES} byte cap (${freeRam} bytes left for vars/strings in 64K main RAM)`
+);
+if (progBytes > MAX_PROGRAM_BYTES) {
+  throw new Error(`BAUDTRAIL tokenized size (${progBytes}) exceeds ${MAX_PROGRAM_BYTES}-byte budget!`);
+}
+
+// Verify all test/*.bas files also tokenize cleanly with AppleCommander 16.0
+const testDsk = path.join(BUILD_DIR, "tests.verify.dsk");
+if (fs.existsSync(testDsk)) fs.unlinkSync(testDsk);
+runAc(ac, ["-dos140", testDsk]);
+const testDir = path.join(REPO_ROOT, "test");
+for (const f of fs.readdirSync(testDir).filter((n) => n.endsWith(".bas")).sort()) {
+  const name = path.basename(f, ".bas").toUpperCase();
+  runAc(ac, ["-bas", testDsk, name], fs.readFileSync(path.join(testDir, f)));
+}
+fs.unlinkSync(testDsk);
+console.log("All test/*.bas programs tokenized cleanly with AppleCommander 16.0.");
+
+// Verify bit-for-bit deterministic rebuild
+const hash1 = sha256File(dskMain);
+const hash2 = sha256File(dskVerify);
+fs.unlinkSync(dskVerify);
+if (hash1 !== hash2) {
+  throw new Error(`Non-deterministic disk build!\n  build 1: ${hash1}\n  build 2: ${hash2}`);
+}
+console.log(`Bit-for-bit determinism verified: SHA-256 ${hash1}`);
+console.log(`Disk image ready: ${path.relative(REPO_ROOT, dskMain)} (${fs.statSync(dskMain).size} bytes)`);

@@ -45,7 +45,20 @@ An enhanced Apple IIe (65C02 at about 1.02 MHz) with 64K of RAM and one Disk II 
 
 ## The disk and build
 
-The build produces `build/baudtrail.dsk`, a 140K DOS 3.3 data disk holding the tokenized `BAUDTRAIL` program and its text data files (`NODES.TXT`, `CARDS.TXT`, `EVENTS.TXT`). To play on an emulator or real IIe, boot your own DOS 3.3 system disk, insert the baudtrail disk and type `RUN BAUDTRAIL`. Disk images are built, never committed.
+The build produces `build/baudtrail.dsk`, a 140K DOS 3.3 data disk holding the tokenized `BAUDTRAIL` program, the on-disk `AUDIT` checker and the text data files (`NODES.TXT`, `CARDS.TXT`, `EVENTS.TXT`). To play on an emulator or real IIe, boot your own DOS 3.3 system disk, insert the baudtrail disk and type `RUN BAUDTRAIL`. Disk images are built, never committed.
+
+Run the full verification and disk-build pipeline:
+
+```bash
+./build.sh
+# or directly with Node:
+node tools/build.mjs
+```
+
+Individual checks:
+- `node tools/verify_history.mjs` (verifies all 12 lab cards against `docs/history.md`, DOS 3.3 `INPUT` safety, 40-column wrap and pure ASCII)
+- `node tools/run_audit.mjs` (runs `tools/AUDIT.bas` on pinned `jsbasic` against all clean `.bas` files and 8 planted violations)
+- `node tools/run_tests.mjs` (runs Applesoft unit tests and scripted E2E playthroughs on pinned `jsbasic`)
 
 Toolchain pins:
 - AppleCommander `16.0` (released Dec 5, 2026, [release](https://github.com/AppleCommander/AppleCommander/releases/tag/16.0))

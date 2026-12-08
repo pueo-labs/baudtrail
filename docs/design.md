@@ -74,7 +74,8 @@ Numbered cleanly by functional blocks so a student typing `LIST 1000-1999` can r
 - `6000-6999`: Hardware and protocol upgrade shop.
 - `7000-7999`: Lab card display (`CARDS.TXT`) and Lab Card Codex browser.
 - `8000-8999`: Save/resume (`SAVE.TXT`), persistent Lab Logbook (`LOG.TXT`), Merit Badges and Hall of Sysops.
-- `9000-9999`: Instructive post-mortem, victory summary, garbled newsletter preview and clean exit.
+- `9000-9799`: Instructive post-mortem, victory summary, garbled newsletter preview and clean exit.
+- `9800-9992`: Interactive Hayes AT Command Bench (`AT`, `ATI`, `ATDT`, `ATH`, `CALC` 8N1 transfer calculator).
 
 ## DOS 3.3 data file schemas
 
