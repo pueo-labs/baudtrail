@@ -25,7 +25,7 @@ function assert(cond, msg) {
 
 function makeTempDiskDir() {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "baudtrail-vfs-"));
-  for (const fname of ["NODES.TXT", "CARDS.TXT", "EVENTS.TXT"]) {
+  for (const fname of ["NODES.TXT", "CARDS.TXT", "EVENTS.TXT", "STORY.TXT"]) {
     fs.copyFileSync(path.join(SRC_DIR, fname), path.join(dir, fname));
   }
   return dir;
@@ -237,17 +237,20 @@ console.log("\n=== E2E #2: Full 5-Leg Strategic Victory ===");
   try {
     let menuVisits = 0;
     let codexStep = 0;
+    let askedHelpRoute = false;
+    let hubVisits = 0;
     let shopQueue = ["1", "0", "2", "4", "0", "5", "0", "7", "0"];
     let benchStep = 0;
     const benchCmds = ["HELP", "AT", "ATI", "AT*70", "ATDT", "ATDT 555-0178", "CALC", "2000", "ATH", "EXIT"];
     const res = await playScripted(vfsDir, (prompt, out) => {
       if (prompt.includes("PRESS RETURN")) return "";
-      if (prompt.includes("SELECT (1-7)")) {
+      if (prompt.includes("SELECT (1-7")) {
         menuVisits += 1;
-        if (menuVisits === 1) return "1"; // New run
-        if (menuVisits === 2) return "3"; // Check 2-page Codex!
-        if (menuVisits === 3) return "4"; // Check Badges & Hall!
-        if (menuVisits === 4) return "5"; // Test AT Command Bench!
+        if (menuVisits === 1) return "H"; // Open Lore & Strategy Card!
+        if (menuVisits === 2) return "1"; // New run
+        if (menuVisits === 3) return "3"; // Check 2-page Codex!
+        if (menuVisits === 4) return "4"; // Check Badges & Hall!
+        if (menuVisits === 5) return "5"; // Test AT Command Bench!
         return "7"; // Quit
       }
       if (prompt.includes("MODEM>") || prompt.includes("FILE SIZE")) {
@@ -260,10 +263,16 @@ console.log("\n=== E2E #2: Full 5-Leg Strategic Victory ===");
       if (prompt.includes("SEED:")) return "1978";
       if (prompt.includes("ROLE")) return "3"; // Night Owl
       if (prompt.includes("MODE")) return "1"; // Standard Lab Period (exercises lo-res maps too!)
-      if (prompt.includes("CHOOSE ROUTE")) return "2"; // Off-peak Relay
+      if (prompt.includes("CHOOSE ROUTE")) {
+        if (!askedHelpRoute) { askedHelpRoute = true; return "?"; } // Inspect inline Sysop Tactical Card!
+        return "2"; // Off-peak Relay
+      }
       if (prompt.includes("ACTION (1/2)")) return "1"; // NAK & Resend!
       if (prompt.includes("DECISION (1/2)")) return "1"; // Careful historical option
-      if (prompt.includes("HUB ACTION")) return "3"; // Verify checksum (+4% copy)
+      if (prompt.includes("HUB ACTION")) {
+        hubVisits += 1;
+        return hubVisits === 3 ? "4" : "3"; // Push-your-luck rival challenge on Leg 3!
+      }
       if (prompt.includes("BUY ITEM")) return shopQueue.length ? shopQueue.shift() : "0";
       if (prompt.includes("CHOICE (C/S)")) return "C";
       if (prompt.includes("INITIALS")) return "SYS";
@@ -271,9 +280,15 @@ console.log("\n=== E2E #2: Full 5-Leg Strategic Victory ===");
     });
 
     assert(res.ok, `Strategic 5-leg playthrough exited cleanly (${res.error || "ok"})`);
+    assert(res.output.includes("ROOM 204 LORE & QUICK STRATEGY CARD"), "Opened Main Menu Lore & Strategy Card");
+    assert(res.output.includes("CH 1 - DESK 3 NOTEBOOK (1978 FICTION)"), "Displayed Room 204 story chapter from STORY.TXT");
+    assert(res.output.includes("SYSOP TACTICAL CARD - SEED 1978"), "Opened inline ? Sysop Tactical Card on route screen");
+    assert(res.output.includes("MODEM OVERHEAD:"), "Displayed modem overhead preview before route choice");
+    assert(res.output.includes("[CLEAN STREAK X"), "Triggered Clean Streak momentum bonus");
     assert(res.output.includes("CARRIER COMPLETE - PACIFIC GATEWAY!"), "Reached Pacific Gateway victory screen");
+    assert(res.output.includes("PERFECT ARCHIVE (1998 FICTION)"), "Displayed reactive Perfect Archive story epilogue");
     assert(res.output.includes("GRADE: "), "Displayed Sysop letter grade on victory report card");
-    assert(res.output.includes("LINE FORECAST:"), "Displayed dynamic Line Forecast before route choice");
+    assert(res.output.includes("FORECAST:"), "Displayed dynamic Line Forecast before route choice");
     assert(res.output.includes("HTTP/0.9 GET /CLUB.HTML"), "Rendered Leg 4 HTTP/0.9 live hub terminal");
     assert(res.loresDraws > 150, `Lo-res phosphor graphics drew ${res.loresDraws} pixels (title + 5 sculpted maps + waveforms)`);
     assert(res.output.includes("LAB CARD CODEX - PAGE 2/2"), "Paginated 16-card Lab Card Codex to Page 2/2");
@@ -311,7 +326,7 @@ console.log("\n=== E2E #3: Mid-Run Save & Resume ===");
     let shopA = ["1", "0"];
     const resA = await playScripted(vfsDir, (prompt) => {
       if (prompt.includes("PRESS RETURN")) return "";
-      if (prompt.includes("SELECT (1-7)")) { menuA += 1; return menuA === 1 ? "1" : "7"; }
+      if (prompt.includes("SELECT (1-7")) { menuA += 1; return menuA === 1 ? "1" : "7"; }
       if (prompt.includes("SEED:")) return "1984";
       if (prompt.includes("ROLE")) return "1"; // Wirehead
       if (prompt.includes("MODE")) return "3"; // Fast
@@ -332,7 +347,7 @@ console.log("\n=== E2E #3: Mid-Run Save & Resume ===");
     let shopB = ["8", "2", "4", "0", "5", "0", "6", "0"];
     const resB = await playScripted(vfsDir, (prompt) => {
       if (prompt.includes("PRESS RETURN")) return "";
-      if (prompt.includes("SELECT (1-7)")) {
+      if (prompt.includes("SELECT (1-7")) {
         menuB += 1;
         if (menuB === 1) return "2"; // Resume
         if (menuB === 2) return "4"; // View Hall to verify sanitized initials persisted

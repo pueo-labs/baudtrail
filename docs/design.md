@@ -67,15 +67,16 @@ Numbered cleanly by functional blocks so a student typing `LIST 1000-1999` can r
 - `10-299`: Header, variable dictionary (`REM`), initialization, logbook load, title screen and main menu.
 - `300-699`: New-run setup (seed, role, mode), main 5-leg loop, end-of-leg flow and victory/post-mortem router.
 - `1000-1999`: Persistent split-screen HUD, input helpers, deterministic PRNG and optional speaker clicks.
-- `2000-2999`: Lo-res phosphor art (title acoustic coupler and coast-to-coast route map).
-- `3000-3999`: Route selection and era node loader (`NODES.TXT`).
-- `4000-4999`: Live baud-rate and packet transfer simulator (8N1 physics, static hits, NAK/resend vs accept).
+- `1500-1799`: Between-leg save prompt and `[H]` Room 204 Lore & Strategy Card.
+- `2000-2999`: Lo-res phosphor art (title acoustic coupler, sculpted US route map and live carrier-frequency oscilloscope).
+- `3000-3999`: Node loader (`NODES.TXT`), Room 204 chapter dispatches (`STORY.TXT`), route selection with modem overhead/`[!LOW]` warnings, and inline `?` Sysop Tactical Card.
+- `4000-4999`: Live baud-rate and packet transfer simulator (8N1 physics, static hits, NAK/resend vs accept, Clean Streak momentum bonus).
 - `5000-5599`: Era dilemma and hazard deck engine (`EVENTS.TXT`, 25 dilemmas, 5 per era).
-- `5600-5799`: Live era hub terminal sessions (CBBS, FidoNet, V.42 backbone, HTTP/0.9, V.90 ISP).
-- `6000-6999`: Hardware and protocol upgrade shop plus emergency floppy swap.
+- `5600-5799`: Live era hub terminal sessions (CBBS, FidoNet, V.42 backbone, HTTP/0.9, V.90 ISP) with rival taunts and push-your-luck challenge (`[4]`).
+- `6000-6999`: Hardware and protocol upgrade shop with inline perk hints plus emergency floppy swap.
 - `7000-7999`: Lab card display (`CARDS.TXT`, 16 cards `H01`-`H16`) and 2-page Lab Card Codex browser.
-- `8000-8999`: Save/resume (`SAVE.TXT` `BTSAVE2`), persistent Lab Logbook (`LOG.TXT` `BTLOG2`), Merit Badges and Hall of Sysops.
-- `9000-9799`: Instructive post-mortem, victory report card with letter grade (`S` to `D`), garbled newsletter preview and clean exit.
+- `8000-8999`: Save/resume (`SAVE.TXT` `BTSAVE3`), persistent Lab Logbook (`LOG.TXT` `BTLOG2`), Merit Badges and Hall of Sysops.
+- `9000-9799`: Instructive post-mortem, victory report card with letter grade (`S` to `D`), reactive `STORY.TXT` epilogues, garbled newsletter preview and clean exit.
 - `9800-9992`: Interactive Hayes AT Command Bench (`AT`, `ATI`, `ATDT`, `AT*70`, `ATH`, `CALC`, `HELP`).
 
 Companion disk program:

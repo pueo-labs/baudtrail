@@ -64,7 +64,7 @@ for (const hid of historyIds) {
 }
 
 // 3. Check DOS 3.3 INPUT safety (no commas or colons) on src/*.TXT
-for (const fname of ["NODES.TXT", "CARDS.TXT", "EVENTS.TXT"]) {
+for (const fname of ["NODES.TXT", "CARDS.TXT", "EVENTS.TXT", "STORY.TXT"]) {
   const lines = fs.readFileSync(path.join(REPO_ROOT, "src", fname), "utf8").replace(/\r\n/g, "\n").trim().split("\n");
   for (let ln = 0; ln < lines.length; ln += 1) {
     if (lines[ln].includes(",") || lines[ln].includes(":")) {

@@ -239,7 +239,7 @@ async function captureAll() {
   const code = fs.readFileSync(path.join(SRC_DIR, "BAUDTRAIL.bas"), "utf8");
 
   const vfsDir = fs.mkdtempSync(path.join(os.tmpdir(), "baudtrail-shot-"));
-  for (const f of ["NODES.TXT", "CARDS.TXT", "EVENTS.TXT"]) {
+  for (const f of ["NODES.TXT", "CARDS.TXT", "EVENTS.TXT", "STORY.TXT"]) {
     fs.copyFileSync(path.join(SRC_DIR, f), path.join(vfsDir, f));
   }
 
@@ -378,7 +378,7 @@ async function captureAll() {
       }
 
       let reply = "";
-      if (prompt.includes("SELECT (1-7)")) {
+      if (prompt.includes("SELECT (1-7")) {
         menuCount += 1;
         reply = menuCount === 1 ? "1" : "7";
       } else if (prompt.includes("SEED:")) reply = "1978";

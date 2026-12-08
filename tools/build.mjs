@@ -77,7 +77,7 @@ function buildDiskImage(ac, targetDsk) {
     runAc(ac, ["-bas", targetDsk, entry.diskName], src);
   }
 
-  const txtEntries = ["NODES.TXT", "CARDS.TXT", "EVENTS.TXT"];
+  const txtEntries = ["NODES.TXT", "CARDS.TXT", "EVENTS.TXT", "STORY.TXT"];
   for (const name of txtEntries) {
     const data = fs.readFileSync(path.join(REPO_ROOT, "src", name));
     runAc(ac, ["-ptx", targetDsk, name], data);

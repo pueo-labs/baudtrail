@@ -32,10 +32,11 @@ School labs in the 1980s ran educational software on the Apple II, and much of i
 
 ## How it plays
 
+- **The Signal of Room 204 (FICTION).** Across five generations of Creekside High students, carry Marisol Vega's 1978 `CLUB.TXT` newsletter coast to coast while Mr. Takahashi watches the 40-minute bell and rival sysop "Tube-Sock" Terry taunts you from Oakridge Prep. Read the full cast and chapter arc in [docs/lore.md](docs/lore.md).
 - **Five eras (five legs).** 1978 hobbyist boards at 300 baud; 1984 store-and-forward relays; 1988 9600 bit/s modems with V.42/V.42bis; 1993 open web software and Mosaic; 1998-2000 V.34, V.90 and V.92 modems.
-- **Deterministic chalkboard seeds & dynamic line forecasts.** Enter a shared 4-digit seed so everyone in the computer lab faces the exact same weather forecasts (Clear Skies, Peak Traffic, Copper Storm), busy lines and 25 era dilemmas.
+- **Modern QoL in 40 columns.** Deterministic chalkboard seeds, dynamic per-leg Line Forecasts, pre-route modem overhead previews with `[!LOW]` bankruptcy/bell warnings, inline `?` Sysop Tactical Card, `[H]` Lore & Strategy Card, Clean Streak momentum bonuses (`STRK`), and plain-English shop perk tags.
 - **Three student roles (FICTION).** Play as the Wirehead (noise immunity and cheaper hardware), the Editor (extra quarters and clean-copy bonus) or the Night Owl (extra lab minutes and cheaper relays).
-- **Live transfer simulation & era hub terminals.** Watch the 2,000-character newsletter crawl at 300 baud and fly at 56k, make live NAK/resend decisions during static, and log into each decade's terminal UI (CBBS, FidoNet, V.42 backbone, HTTP/0.9 line-mode browser, V.90 ISP).
+- **Live transfer simulation, hub terminals & reactive epilogues.** Watch the 2,000-character newsletter crawl at 300 baud and fly at 56k, make live NAK/resend decisions to protect your Clean Streak, log into each decade's terminal UI (CBBS, FidoNet, V.42 backbone, HTTP/0.9, V.90 ISP), gamble on Terry's rival challenge, and unlock one of three integrity-driven story epilogues.
 - **Real gear progression & emergency floppy swap.** Spend saved quarters on XMODEM software, a Hayes 1200 smart modem, a `*70` call-waiting blocker, V.32 9600, V.42/V.42bis error control and compression, and V.34/V.90 upgrades.
 - **Interactive Hayes AT Command Bench & standalone `LABCALC`.** Practice `AT`, `ATI`, `ATDT`, `AT*70`, `ATH` and `CALC` from the main menu, or `RUN LABCALC` on the floppy for an 8N1 speed table, XMODEM 128-byte packet planner, ASCII serial wire bit inspector and long-distance toll estimator.
 - **Persistent disk Lab Logbook.** Unlock all 16 sourced Lab Cards into a 2-page Codex, earn 8 Sysop Merit Badges, receive a letter grade (`S` to `D`), record runs in the Hall of Sysops (`LOG.TXT`) and save/resume mid-run (`SAVE.TXT`) when the class bell rings.
@@ -57,11 +58,11 @@ An enhanced Apple IIe (65C02 at about 1.02 MHz) with 64K of RAM and one Disk II 
 
 - Applesoft program and variable space begins at `$0800`; DOS 3.3 occupies `$9600` to `$BFFF`; text and lo-res page 1 sits at `$0400` to `$07FF` ([Applesoft BASIC Programmer's Reference Manual, Volume 2, Appendix H](https://www.apple.asimov.net/documentation/programming/basic/49163108-Apple-II-Applesoft-BASIC-Programmer-s-Reference-Manual-Volume-2.pdf)).
 - Auxiliary memory on a 128K card is never used ([Apple IIe Technical Reference Manual](https://archive.org/details/Apple_IIe_Technical_Reference_Manual)).
-- With DOS 3.3 resident and no hi-res page in use, `$0801` to `$95FF` gives 36,863 bytes. The tokenized `BAUDTRAIL` program measures roughly 21.4 KB (under the 24 KB budget), leaving more than 15 KB free for variables, arrays and strings while large prose lives in DOS 3.3 text files on disk.
+- With DOS 3.3 resident and no hi-res page in use, `$0801` to `$95FF` gives 36,863 bytes. The tokenized `BAUDTRAIL` program measures 24,256 bytes (within the 24 KB / 24,576-byte budget), leaving 12,607 bytes free for variables, arrays and strings while chapters, lab cards, events and nodes stream from DOS 3.3 text files on disk.
 
 ## The disk and build
 
-Grab `baudtrail.dsk` from the [latest release](https://github.com/pueo-labs/baudtrail/releases/latest) or build it deterministically from source. The 140K DOS 3.3 data disk holds three tokenized Applesoft programs (`BAUDTRAIL`, `LABCALC` and `AUDIT`) plus the text data files (`NODES.TXT`, `CARDS.TXT`, `EVENTS.TXT`). To play on an emulator or real IIe, boot your own DOS 3.3 system disk, insert the baudtrail disk and type `RUN BAUDTRAIL` (or `RUN LABCALC`). Disk images are built, never committed.
+Grab `baudtrail.dsk` from the [latest release](https://github.com/pueo-labs/baudtrail/releases/latest) or build it deterministically from source. The 140K DOS 3.3 data disk holds three tokenized Applesoft programs (`BAUDTRAIL`, `LABCALC` and `AUDIT`) plus four text data files (`NODES.TXT`, `CARDS.TXT`, `EVENTS.TXT`, `STORY.TXT`). To play on an emulator or real IIe, boot your own DOS 3.3 system disk, insert the baudtrail disk and type `RUN BAUDTRAIL` (or `RUN LABCALC`). Disk images are built, never committed.
 
 Run the full verification and disk-build pipeline:
 
@@ -86,6 +87,7 @@ Toolchain pins:
 - [PRINCIPLES.md](PRINCIPLES.md): goals and non-goals.
 - [ROADMAP.md](ROADMAP.md): wave-by-wave plan with runnable exit criteria.
 - [docs/design.md](docs/design.md): gameplay systems, modern features and DOS 3.3 data schemas.
+- [docs/lore.md](docs/lore.md): the Signal of Room 204 cast, chapter arc and reactive epilogues (FICTION).
 - [docs/classroom-guide.md](docs/classroom-guide.md): 40-minute teacher lesson outline, chalkboard seeds and `LIST` exercises.
 - [docs/history.md](docs/history.md): every historical fact the game states (`H01` through `H16`), with its source.
 - [docs/research.md](docs/research.md): Apple IIe hardware facts, memory budget and toolchain pins.
