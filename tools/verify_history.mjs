@@ -76,6 +76,19 @@ for (const fname of ["NODES.TXT", "CARDS.TXT", "EVENTS.TXT"]) {
   }
 }
 
+// 3b. Check EVENTS.TXT choice labels fit <= 34 chars (39 minus " [1] ")
+const evtLines = fs.readFileSync(path.join(REPO_ROOT, "src", "EVENTS.TXT"), "utf8").replace(/\r\n/g, "\n").trim().split("\n");
+const evtCount = Number(evtLines[0]);
+for (let e = 0; e < evtCount; e += 1) {
+  const base = 1 + e * 17;
+  for (const offset of [4, 10]) {
+    const label = evtLines[base + offset];
+    if (label.length > 34) {
+      fail(`EVENTS.TXT event ${e + 1} choice exceeds 34 chars (${label.length}): ${label}`);
+    }
+  }
+}
+
 // 4. Pure ASCII check (no em dashes, en dashes, smart quotes, or emoji)
 function walkFiles(dir) {
   const out = [];

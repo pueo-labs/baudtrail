@@ -32,16 +32,33 @@ export function resolveJsbasicDir() {
 function createVfsStorage(vfsDir, writeThrough) {
   const mem = new Map();
   const PREFIX = "vfs/";
+  const resolvedRoot = vfsDir ? path.resolve(vfsDir) : null;
+
+  function validateDosFilename(name) {
+    if (!name || typeof name !== "string") return null;
+    if (name.includes("/") || name.includes("\\") || name.includes("..") || name.includes("\0")) {
+      throw new Error(`VFS rejected unsafe DOS 3.3 filename: ${name}`);
+    }
+    const base = path.basename(name);
+    if (base !== name || base === "." || base === "..") {
+      throw new Error(`VFS rejected unsafe DOS 3.3 filename: ${name}`);
+    }
+    return base;
+  }
 
   function findRealFile(name) {
-    if (!vfsDir || !fs.existsSync(vfsDir)) return null;
-    const direct = path.join(vfsDir, name);
+    if (!resolvedRoot || !fs.existsSync(resolvedRoot)) return null;
+    const safe = validateDosFilename(name);
+    const direct = path.resolve(resolvedRoot, safe);
+    if (path.dirname(direct) !== resolvedRoot) {
+      throw new Error(`VFS path traversal blocked: ${name}`);
+    }
     if (fs.existsSync(direct) && fs.statSync(direct).isFile()) return direct;
-    const upper = name.toUpperCase();
-    for (const entry of fs.readdirSync(vfsDir)) {
+    const upper = safe.toUpperCase();
+    for (const entry of fs.readdirSync(resolvedRoot)) {
       if (entry.toUpperCase() === upper) {
-        const full = path.join(vfsDir, entry);
-        if (fs.statSync(full).isFile()) return full;
+        const full = path.resolve(resolvedRoot, entry);
+        if (path.dirname(full) === resolvedRoot && fs.statSync(full).isFile()) return full;
       }
     }
     return null;
@@ -49,6 +66,7 @@ function createVfsStorage(vfsDir, writeThrough) {
 
   return {
     getItem(key) {
+      if (key.startsWith(PREFIX)) validateDosFilename(key.slice(PREFIX.length));
       if (mem.has(key)) return mem.get(key);
       if (key.startsWith(PREFIX)) {
         const fname = key.slice(PREFIX.length);
@@ -63,17 +81,23 @@ function createVfsStorage(vfsDir, writeThrough) {
       return null;
     },
     setItem(key, val) {
+      if (key.startsWith(PREFIX)) validateDosFilename(key.slice(PREFIX.length));
       mem.set(key, String(val));
-      if (writeThrough && vfsDir && key.startsWith(PREFIX)) {
-        const fname = key.slice(PREFIX.length);
+      if (writeThrough && resolvedRoot && key.startsWith(PREFIX)) {
+        const fname = validateDosFilename(key.slice(PREFIX.length));
+        const target = path.resolve(resolvedRoot, fname);
+        if (path.dirname(target) !== resolvedRoot) {
+          throw new Error(`VFS path traversal blocked: ${fname}`);
+        }
         const decoded = decodeURIComponent(String(val)).replace(/\r/g, "\n");
-        fs.mkdirSync(vfsDir, { recursive: true });
-        fs.writeFileSync(path.join(vfsDir, fname), decoded, "utf8");
+        fs.mkdirSync(resolvedRoot, { recursive: true });
+        fs.writeFileSync(target, decoded, "utf8");
       }
     },
     removeItem(key) {
+      if (key.startsWith(PREFIX)) validateDosFilename(key.slice(PREFIX.length));
       mem.delete(key);
-      if (writeThrough && vfsDir && key.startsWith(PREFIX)) {
+      if (writeThrough && resolvedRoot && key.startsWith(PREFIX)) {
         const real = findRealFile(key.slice(PREFIX.length));
         if (real) fs.unlinkSync(real);
       }

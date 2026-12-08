@@ -10,7 +10,7 @@ Small waves, each with a runnable exit criterion. All waves follow the language 
 
 Emulator and real-hardware playtests happen locally with the tester's own ROMs and machines and are recorded in `docs/playtests.md`.
 
-**CI.** When CI is added to this private repository, it runs only on self-hosted runners with user-space installs and no hosted fallback.
+**CI.** Automated checks run in GitHub Actions on GitHub-hosted `ubuntu-latest` runners (no Apple ROMs, no `cancel-in-progress: true`).
 
 ## Wave 0 (Stage 0): docs, research and architecture
 

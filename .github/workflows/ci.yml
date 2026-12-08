@@ -1,0 +1,46 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  verify-and-build:
+    name: Audit, test and build baudtrail.dsk
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout baudtrail
+        uses: actions/checkout@v7
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+
+      - name: Fetch pinned jsbasic host interpreter
+        run: |
+          mkdir -p .agents/tools
+          git clone https://github.com/inexorabletash/jsbasic.git .agents/tools/jsbasic
+          git -C .agents/tools/jsbasic checkout bff32795f65d19527b8d96f60e22734d119262dd
+
+      - name: Fetch and verify pinned AppleCommander 16.0
+        run: |
+          mkdir -p .agents/tools
+          curl -fsSL -o .agents/tools/ac-linux-amd64-16.0 \
+            https://github.com/AppleCommander/AppleCommander/releases/download/16.0/ac-linux-amd64-16.0
+          echo "7dfdc3f44f1991e6f4f12f7524760fe360d84a3e8dd27ea108a0bf58c419badc  .agents/tools/ac-linux-amd64-16.0" | sha256sum -c -
+          chmod +x .agents/tools/ac-linux-amd64-16.0
+
+      - name: Run full verification and deterministic disk build
+        run: ./build.sh
+
+      - name: Upload built DOS 3.3 disk image
+        uses: actions/upload-artifact@v7
+        with:
+          name: baudtrail-dos33-disk
+          path: build/baudtrail.dsk
+          if-no-files-found: error

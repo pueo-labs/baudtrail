@@ -241,7 +241,7 @@ console.log("\n=== E2E #2: Full 5-Leg Strategic Victory ===");
     let menuVisits = 0;
     let shopQueue = ["1", "0", "2", "4", "0", "5", "0", "7", "0"];
     let benchStep = 0;
-    const benchCmds = ["AT", "ATI", "ATDT 555-0178", "CALC", "2000", "ATH", "EXIT"];
+    const benchCmds = ["HELP", "AT", "ATI", "AT*70", "ATDT", "ATDT 555-0178", "CALC", "2000", "ATH", "EXIT"];
     const res = await playScripted(vfsDir, (prompt, out) => {
       if (prompt.includes("PRESS RETURN")) return "";
       if (prompt.includes("SELECT (1-7)")) {
@@ -273,10 +273,21 @@ console.log("\n=== E2E #2: Full 5-Leg Strategic Victory ===");
     assert(res.loresDraws > 150, `Lo-res phosphor graphics drew ${res.loresDraws} pixels (title + 5 route maps)`);
     assert(res.output.includes("LAB CARD CODEX"), "Opened Lab Card Codex from menu");
     assert(res.output.includes("SYSOP MERIT BADGES & HALL OF SYSOPS"), "Opened Badges & Hall of Sysops viewer");
-    assert(res.output.includes("  1  SYS   "), "Recorded player initials in Hall of Sysops rank 1");
-    assert(res.output.includes("CONNECT 300 (SIMULATED - NO PHONE LINE)"), "AT Command Bench responded to ATDT");
+    assert(res.output.includes("  1  SYS  "), "Recorded player initials in Hall of Sysops rank 1");
+    assert(res.output.includes("*70 CALL WAITING DISABLED"), "AT Command Bench handled AT*70");
+    assert(res.output.includes("NO DIALTONE (USE ATDT 555-0178)"), "AT Command Bench safely handled bare ATDT");
+    assert(res.output.includes("CONNECT 300 (SIMULATED - NO LINE)"), "AT Command Bench responded to ATDT");
     assert(res.output.includes("66.7 SEC"), "AT Command Bench 8N1 speed calculator computed 2000 chars at 300 baud");
     assert(fs.existsSync(path.join(vfsDir, "LOG.TXT")), "Persisted LOG.TXT to virtual DOS 3.3 disk");
+    const overlongLines = res.output
+      .split("\n")
+      .filter((l) => !l.startsWith("MODEM>") && !l.startsWith("FILE SIZE") && l.length > 39);
+    assert(
+      overlongLines.length === 0,
+      overlongLines.length === 0
+        ? "All rendered E2E screen lines fit <= 39 Apple IIe columns"
+        : `Found ${overlongLines.length} line(s) > 39 cols:\n` + overlongLines.map((l) => `  (${l.length}) "${l}"`).join("\n")
+    );
     if (!res.ok || !res.output.includes("CARRIER COMPLETE")) {
       console.error(res.output.slice(-2000));
     }
@@ -310,25 +321,47 @@ console.log("\n=== E2E #3: Mid-Run Save & Resume ===");
     assert(fs.existsSync(path.join(vfsDir, "SAVE.TXT")), "SAVE.TXT exists on disk between sessions");
 
     // Session B: launch fresh, detect SAVE.TXT, resume from Leg 2 and finish to victory!
+    // Also inject unsafe punctuation into Sysop Initials ("w,i:r!") to verify sanitization.
     let menuB = 0;
     let shopB = ["2", "4", "0", "5", "0", "6", "0"];
     const resB = await playScripted(vfsDir, (prompt) => {
       if (prompt.includes("PRESS RETURN")) return "";
-      if (prompt.includes("SELECT (1-7)")) { menuB += 1; return menuB === 1 ? "2" : "7"; } // [2] Resume!
+      if (prompt.includes("SELECT (1-7)")) {
+        menuB += 1;
+        if (menuB === 1) return "2"; // Resume
+        if (menuB === 2) return "4"; // View Hall to verify sanitized initials persisted
+        return "7";
+      }
       if (prompt.includes("CHOOSE ROUTE")) return "2";
       if (prompt.includes("ACTION (1/2)")) return "1";
       if (prompt.includes("DECISION (1/2)")) return "1";
       if (prompt.includes("BUY ITEM")) return shopB.length ? shopB.shift() : "0";
       if (prompt.includes("CHOICE (C/S)")) return "C";
-      if (prompt.includes("INITIALS")) return "WIR";
+      if (prompt.includes("INITIALS")) return "w!i$r";
       return "";
     });
-    assert(resB.ok && resB.output.includes("RESUME SAVED RUN (FOUND)"), "Session B detected existing SAVE.TXT");
+    assert(resB.ok && resB.output.includes("RESUME SAVED (LEG 2 SD 1984)"), "Session B displayed saved Leg 2 and Seed 1984 on menu");
     assert(resB.output.includes("LEG 2/5 1984"), "Session B resumed cleanly at Leg 2 (1984)");
     assert(resB.output.includes("CARRIER COMPLETE - PACIFIC GATEWAY!"), "Session B completed resumed run to victory");
+    assert(resB.output.includes("  1  WIR  "), "Sanitized unsafe initials ('w!i$r') cleanly to 'WIR' in Hall of Sysops");
+    const logRaw = fs.readFileSync(path.join(vfsDir, "LOG.TXT"), "utf8");
+    assert(!logRaw.includes(",") && !logRaw.includes(":"), "LOG.TXT contains no unsafe DOS 3.3 INPUT delimiters");
     if (!resB.ok || !resB.output.includes("CARRIER COMPLETE")) {
       console.error(resB.output.slice(-2000));
     }
+  } finally {
+    fs.rmSync(vfsDir, { recursive: true, force: true });
+  }
+}
+
+// --- 5. Security Test: VFS Path Traversal Rejection in run_bas.mjs ---
+console.log("\n=== Security Test: VFS Path Traversal Guard ===");
+{
+  const vfsDir = makeTempDiskDir();
+  try {
+    const evilBas = '10 D$ = CHR$(4)\n20 PRINT D$;"OPEN ../README.md"\n30 END\n';
+    const res = await runBas({ sourceText: evilBas, vfsDir, writeThrough: true });
+    assert(!res.ok && String(res.error || "").includes("unsafe DOS 3.3 filename"), "VFS blocked path traversal attempt (../README.md)");
   } finally {
     fs.rmSync(vfsDir, { recursive: true, force: true });
   }
