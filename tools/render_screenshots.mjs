@@ -312,6 +312,7 @@ async function captureAll() {
   const shots = {};
   let menuCount = 0;
   let capturedTransfer = false;
+  let capturedHub = false;
   let capturedCard = false;
 
   const tty = {
@@ -368,6 +369,9 @@ async function captureAll() {
       } else if (prompt && prompt.includes("ACTION (1/2)") && !capturedTransfer) {
         capturedTransfer = true;
         shots["03-transfer-hud.png"] = { snap: snapshot(), theme: "green" };
+      } else if (prompt && prompt.includes("HUB ACTION") && !capturedHub) {
+        capturedHub = true;
+        shots["05-hub-terminal.png"] = { snap: snapshot(), theme: "green" };
       } else if (screenText.includes("LAB CARD H01") && !capturedCard) {
         capturedCard = true;
         shots["04-lab-card.png"] = { snap: snapshot(), theme: "amber" };
@@ -380,11 +384,12 @@ async function captureAll() {
       } else if (prompt.includes("SEED:")) reply = "1978";
       else if (prompt.includes("ROLE")) reply = "2";
       else if (prompt.includes("MODE")) reply = "1";
-      else if (prompt.includes("CHOOSE ROUTE")) reply = "1"; // Direct route triggers static in Leg 1!
+      else if (prompt.includes("CHOOSE ROUTE")) reply = "1";
       else if (prompt.includes("ACTION (1/2)")) reply = "1";
       else if (prompt.includes("DECISION (1/2)")) reply = "1";
+      else if (prompt.includes("HUB ACTION")) reply = "1";
       else if (prompt.includes("BUY ITEM")) reply = "0";
-      else if (prompt.includes("CHOICE (C/S)")) reply = "S"; // Save & exit after Leg 1 card!
+      else if (prompt.includes("CHOICE (C/S)")) reply = "S";
 
       tty.writeString(reply + "\r");
       setImmediate(() => callback(reply));
@@ -439,6 +444,43 @@ async function captureAll() {
     setImmediate(driver);
   });
 
+  // Also capture standalone LABCALC 8N1 Serial Wire Inspector in warm amber phosphor
+  const calcCode = fs.readFileSync(path.join(SRC_DIR, "LABCALC.bas"), "utf8");
+  chars.fill(" "); styles.fill(0); dispState.graphics = false;
+  tty.textWindow = { left: 0, width: 40, top: 0, height: 24 };
+  cx = 0; cy = 0;
+  const calcInputs = ["3", "A", "", "5"];
+  let calcIdx = 0;
+  const origReadLine = tty.readLine;
+  tty.readLine = (callback, prompt) => {
+    if (prompt) tty.writeString(prompt);
+    if (prompt && prompt.includes("[PRESS RETURN]") && !shots["06-labcalc.png"]) {
+      shots["06-labcalc.png"] = { snap: snapshot(), theme: "amber" };
+    }
+    const r = calcIdx < calcInputs.length ? calcInputs[calcIdx++] : "5";
+    tty.writeString(r + "\r");
+    setImmediate(() => callback(r));
+  };
+  const calcProg = sandbox.basic.compile(calcCode);
+  calcProg.init({ tty, hires, hires2: hires, lores, display, paddle: () => 0 });
+  await new Promise((resolve, reject) => {
+    let steps = 0;
+    function drv() {
+      let st = sandbox.basic.STATE_RUNNING;
+      let batch = 500;
+      while (st === sandbox.basic.STATE_RUNNING && batch > 0) {
+        steps += 1;
+        if (steps > 1000000) { reject(new Error("LABCALC maxSteps")); return; }
+        try { st = calcProg.step(drv); } catch (e) { reject(e); return; }
+        batch -= 1;
+      }
+      if (st === sandbox.basic.STATE_STOPPED) resolve();
+      else if (st !== sandbox.basic.STATE_BLOCKED) setImmediate(drv);
+    }
+    setImmediate(drv);
+  });
+  tty.readLine = origReadLine;
+
   fs.mkdirSync(OUT_DIR, { recursive: true });
   for (const [name, item] of Object.entries(shots)) {
     const png = renderScreenPng(item.snap, item.theme);
@@ -447,8 +489,8 @@ async function captureAll() {
     console.log(`[OK] Wrote ${path.relative(REPO_ROOT, target)} (${png.length} bytes)`);
   }
   fs.rmSync(vfsDir, { recursive: true, force: true });
-  if (Object.keys(shots).length < 4) {
-    throw new Error(`Expected 4 screenshots, captured ${Object.keys(shots).length}: ${Object.keys(shots).join(", ")}`);
+  if (Object.keys(shots).length < 6) {
+    throw new Error(`Expected 6 screenshots, captured ${Object.keys(shots).length}: ${Object.keys(shots).join(", ")}`);
   }
 }
 

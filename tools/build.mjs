@@ -69,6 +69,7 @@ function buildDiskImage(ac, targetDsk) {
 
   const basEntries = [
     { diskName: "BAUDTRAIL", file: path.join(REPO_ROOT, "src", "BAUDTRAIL.bas") },
+    { diskName: "LABCALC", file: path.join(REPO_ROOT, "src", "LABCALC.bas") },
     { diskName: "AUDIT", file: path.join(REPO_ROOT, "tools", "AUDIT.bas") }
   ];
   for (const entry of basEntries) {

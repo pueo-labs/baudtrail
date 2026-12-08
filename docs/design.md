@@ -70,12 +70,16 @@ Numbered cleanly by functional blocks so a student typing `LIST 1000-1999` can r
 - `2000-2999`: Lo-res phosphor art (title acoustic coupler and coast-to-coast route map).
 - `3000-3999`: Route selection and era node loader (`NODES.TXT`).
 - `4000-4999`: Live baud-rate and packet transfer simulator (8N1 physics, static hits, NAK/resend vs accept).
-- `5000-5999`: Era dilemma and hazard deck engine (`EVENTS.TXT`).
-- `6000-6999`: Hardware and protocol upgrade shop.
-- `7000-7999`: Lab card display (`CARDS.TXT`) and Lab Card Codex browser.
-- `8000-8999`: Save/resume (`SAVE.TXT`), persistent Lab Logbook (`LOG.TXT`), Merit Badges and Hall of Sysops.
-- `9000-9799`: Instructive post-mortem, victory summary, garbled newsletter preview and clean exit.
-- `9800-9992`: Interactive Hayes AT Command Bench (`AT`, `ATI`, `ATDT`, `ATH`, `CALC` 8N1 transfer calculator).
+- `5000-5599`: Era dilemma and hazard deck engine (`EVENTS.TXT`, 25 dilemmas, 5 per era).
+- `5600-5799`: Live era hub terminal sessions (CBBS, FidoNet, V.42 backbone, HTTP/0.9, V.90 ISP).
+- `6000-6999`: Hardware and protocol upgrade shop plus emergency floppy swap.
+- `7000-7999`: Lab card display (`CARDS.TXT`, 16 cards `H01`-`H16`) and 2-page Lab Card Codex browser.
+- `8000-8999`: Save/resume (`SAVE.TXT` `BTSAVE2`), persistent Lab Logbook (`LOG.TXT` `BTLOG2`), Merit Badges and Hall of Sysops.
+- `9000-9799`: Instructive post-mortem, victory report card with letter grade (`S` to `D`), garbled newsletter preview and clean exit.
+- `9800-9992`: Interactive Hayes AT Command Bench (`AT`, `ATI`, `ATDT`, `AT*70`, `ATH`, `CALC`, `HELP`).
+
+Companion disk program:
+- `src/LABCALC.bas` (`RUN LABCALC`): standalone Applesoft telecom lab tool with an 8N1 baud table (including V.22bis 2400), XMODEM 128-byte packet planner, ASCII 8N1 LSB-first serial wire inspector and long-distance quarter estimator.
 
 ## DOS 3.3 data file schemas
 

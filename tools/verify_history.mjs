@@ -121,4 +121,4 @@ if (errors > 0) {
   console.error(`\nHistory and formatting check failed with ${errors} error(s).`);
   process.exit(1);
 }
-console.log("All 12 lab cards verified against docs/history.md; DOS 3.3 data and pure-ASCII checks passed.");
+console.log(`All ${historyIds.size} lab cards verified against docs/history.md; DOS 3.3 data and pure-ASCII checks passed.`);

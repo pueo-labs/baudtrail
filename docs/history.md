@@ -2,7 +2,7 @@
 
 Every historical fact the game states comes from a row on this page. Sources were verified on Dec 7 and Dec 8, 2026 (PT). Primary or contemporary sources are preferred; a lab card may simplify the wording for a 40-column screen, but it may not add unsourced facts. If a fact is not here, it is not in the game.
 
-Each row carries a stable ID (`H01` through `H12`). Automated checks verify that every lab card in `src/CARDS.TXT` cites a valid ID on this page.
+Each row carries a stable ID (`H01` through `H16`). Automated checks verify that every lab card in `src/CARDS.TXT` cites a valid ID on this page.
 
 ## Leg 1: the hobbyist board, 1978
 
@@ -21,6 +21,11 @@ Each row carries a stable ID (`H01` through `H12`). Automated checks verify that
 - Verified facts: Hayes introduced the 300-baud originate/answer Smartmodem in 1981, promoting it as "the most sophisticated 300-baud originate/answer modem you can buy" while keeping control simple from the computer side.
 - **Lab card lesson:** smart modems let software dial, redial and hang up through commands on the serial line instead of a human holding a telephone handset.
 
+### H13: TI Silent 700 thermal terminals and null padding (1978)
+- Ward Christensen and Randy Suess, "Hobbyist Computerized Bulletin Board," BYTE, November 1978, page 150 ([BYTE, Nov 1978, Internet Archive](https://archive.org/details/byte-magazine-1978-11-rescan)).
+- Verified facts: CBBS included a configurable option to send null characters after each carriage return to accommodate callers dialing in from Texas Instruments Silent 700 paper terminals.
+- **Lab card lesson:** early bulletin boards had to respect the physical speed of paper-printing terminals, not just CRT screens.
+
 ## Leg 2: store and forward, 1984
 
 ### H04: FidoNet two-node test and rapid growth (1984 to 1985)
@@ -37,6 +42,11 @@ Each row carries a stable ID (`H01` through `H12`). Automated checks verify that
 - Tom Jennings, "FidoNet History and Operation," Feb 8, 1985 ([textfiles.com](http://textfiles.com/bbs/FIDONET/JENNINGS/HISTORY/fidohist.1.txt)).
 - Verified facts: the node list was a shared text file carrying each board's name, phone number, maximum baud rate ("1200 assumed otherwise") and hours of operation ("24 hrs assumed otherwise"), updated Friday evenings; sysops' voice phone numbers were kept private for troubleshooting.
 - **Lab card lesson:** even a volunteer network needed a shared text directory of numbers, speeds and open hours to stay connected.
+
+### H14: ITU-T V.22bis 2400 bit/s duplex standard (1988 edition)
+- ITU-T Recommendation V.22bis ([ITU-T V.22bis](https://www.itu.int/rec/T-REC-V.22bis), edition 11/88).
+- Verified facts: standardized 2400 bit/s full-duplex modems using frequency division on the general switched telephone network and 2-wire leased circuits.
+- **Lab card lesson:** 2400 bit/s doubled 1200-baud throughput, making long text downloads and multi-node mail batches practical for everyday hobbyists.
 
 ## Leg 3: 9600 bit/s and error correction, 1988 to 1990
 
@@ -67,12 +77,22 @@ Each row carries a stable ID (`H01` through `H12`). Automated checks verify that
 - Verified facts: developed at NCSA at the University of Illinois, Mosaic version 1.0 brought navigation buttons (back, forward, home), bookmarks and a graphical interface that helped make the web approachable for everyday users.
 - **Lab card lesson:** once browsers added buttons, bookmarks and pictures, a club newsletter was no longer just a plain-text file on a single board.
 
-## Leg 5: the last analog modems, 1994 to 1998
+### H15: HTTP/0.9 and HTTP/1.0 (1990 to 1996)
+- T. Berners-Lee, R. Fielding and H. Frystyk, RFC 1945, "Hypertext Transfer Protocol -- HTTP/1.0," May 1996 ([RFC 1945](https://www.rfc-editor.org/rfc/rfc1945.txt)).
+- Verified facts: reflects common usage of the World-Wide Web global information initiative since 1990, documenting the transition from simple HTTP/0.9 `GET` requests to HTTP/1.0 requests and headers.
+- **Lab card lesson:** a tiny plain-text `GET` request let any computer fetch hypertext across the world without proprietary BBS menus.
+
+## Leg 5: the last analog modems, 1994 to 2000
 
 ### H12: ITU-T V.34 and V.90 56k modems (1994 to 1998)
 - ITU-T Recommendation V.34 ([ITU-T V.34](https://www.itu.int/rec/T-REC-V.34)) and ITU-T Recommendation V.90 ([ITU-T V.90](https://www.itu.int/rec/T-REC-V.90)).
 - Verified facts: V.34 reached up to 28,800 bit/s in its 09/94 edition and 33,600 bit/s in later editions. V.90 (first edition 09/98) paired a digital modem at the provider with an analog modem at the caller for up to 56,000 bit/s downstream and up to 33,600 bit/s upstream.
 - **Lab card lesson:** V.90 squeezed nearly the physical limit out of copper phone wires by downloading digitally from the provider, even though uploads stayed slower.
+
+### H16: ITU-T V.92 enhancements to V.90 (2000)
+- ITU-T Recommendation V.92, "Enhancements to Recommendation V.90" ([ITU-T V.92](https://www.itu.int/rec/T-REC-V.92), edition 11/00).
+- Verified facts: standardized in November 2000 as the final major enhancement family to V.90 dial-up modems, with amendments in 07/01 and 03/02.
+- **Lab card lesson:** V.92 marked the end of the dial-up standard era just as broadband began replacing telephone modems in schools and homes.
 
 ## Transfer-time arithmetic used in the game **[derived]**
 
@@ -82,8 +102,9 @@ Asynchronous serial characters in the game use one start bit, eight data bits an
 |---|---|---|
 | 300 bit/s | 30 | 67 s |
 | 1,200 bit/s | 120 | 16.7 s |
-| 9,600 bit/s | 960 | 2.1 s |
-| 28,800 bit/s | 2,880 | 0.7 s |
+| 2,400 bit/s (V.22bis) | 240 | 8.3 s |
+| 9,600 bit/s (V.32) | 960 | 2.1 s |
+| 28,800 bit/s (V.34) | 2,880 | 0.7 s |
 | 33,600 bit/s (V.34 / V.90 upstream) | 3,360 | 0.6 s |
 | 56,000 bit/s (V.90 downstream) | 5,600 | 0.4 s |
 
@@ -91,4 +112,4 @@ These are best-case figures with no retransmissions, protocol overhead or compre
 
 ## Fiction
 
-The player, the club (Creekside High Computer Club), the three student roles, the newsletter (`CLUB.TXT`), every board name, phone number and incident character are invented. Lab cards and setup screens mark invented elements with the word FICTION.
+The player, the club (Creekside High Computer Club), the three student roles, the newsletter (`CLUB.TXT`), every board name, phone number, hub message and incident character are invented. Lab cards and setup screens mark invented elements with the word FICTION.

@@ -84,14 +84,11 @@ console.log("\n=== E2E #1: Instructive First Failure ===");
         "1978", // Seed
         "2",    // Editor (22QT, 40M, 10PT)
         "3",    // Classroom Fast
-        // Leg 1: Direct Toll (1) -> static decisions (2 accept garble) -> event -> stipend -> card -> shop (0) -> continue (C)
-        "1", "2", "2", "2", "2", "2", "", "", "", "0", "C",
-        // Leg 2: Direct Toll (1)
-        "1", "2", "2", "2", "2", "2", "", "", "", "0", "C",
-        // Leg 3: Direct Toll (1)
-        "1", "2", "2", "2", "2", "2", "", "", "", "0", "C",
-        // Leg 4: Direct Toll (1)
-        "1", "2", "2", "2", "2", "2", "", "", "", "0", "C",
+        // Leg 1..4 naive brute-force: Direct Toll (1), accept garble (2), choice 2, hub 1, no shop (0), continue (C)
+        "1", "2", "2", "2", "2", "2", "", "1", "", "", "", "0", "C",
+        "1", "2", "2", "2", "2", "2", "", "1", "", "", "", "0", "C",
+        "1", "2", "2", "2", "2", "2", "", "1", "", "", "", "0", "C",
+        "1", "2", "2", "2", "2", "2", "", "1", "", "", "", "0", "C",
         "",     // Post-mortem continue
         "7"     // Quit
       ]
@@ -239,6 +236,7 @@ console.log("\n=== E2E #2: Full 5-Leg Strategic Victory ===");
   const vfsDir = makeTempDiskDir();
   try {
     let menuVisits = 0;
+    let codexStep = 0;
     let shopQueue = ["1", "0", "2", "4", "0", "5", "0", "7", "0"];
     let benchStep = 0;
     const benchCmds = ["HELP", "AT", "ATI", "AT*70", "ATDT", "ATDT 555-0178", "CALC", "2000", "ATH", "EXIT"];
@@ -247,7 +245,7 @@ console.log("\n=== E2E #2: Full 5-Leg Strategic Victory ===");
       if (prompt.includes("SELECT (1-7)")) {
         menuVisits += 1;
         if (menuVisits === 1) return "1"; // New run
-        if (menuVisits === 2) return "3"; // Check Codex!
+        if (menuVisits === 2) return "3"; // Check 2-page Codex!
         if (menuVisits === 3) return "4"; // Check Badges & Hall!
         if (menuVisits === 4) return "5"; // Test AT Command Bench!
         return "7"; // Quit
@@ -255,13 +253,17 @@ console.log("\n=== E2E #2: Full 5-Leg Strategic Victory ===");
       if (prompt.includes("MODEM>") || prompt.includes("FILE SIZE")) {
         return benchStep < benchCmds.length ? benchCmds[benchStep++] : "EXIT";
       }
-      if (prompt.includes("READ CARD")) return "0";
+      if (prompt.includes("READ CARD")) {
+        codexStep += 1;
+        return codexStep === 1 ? "N" : "0"; // Flip to Page 2/2 then return!
+      }
       if (prompt.includes("SEED:")) return "1978";
       if (prompt.includes("ROLE")) return "3"; // Night Owl
       if (prompt.includes("MODE")) return "1"; // Standard Lab Period (exercises lo-res maps too!)
       if (prompt.includes("CHOOSE ROUTE")) return "2"; // Off-peak Relay
       if (prompt.includes("ACTION (1/2)")) return "1"; // NAK & Resend!
       if (prompt.includes("DECISION (1/2)")) return "1"; // Careful historical option
+      if (prompt.includes("HUB ACTION")) return "3"; // Verify checksum (+4% copy)
       if (prompt.includes("BUY ITEM")) return shopQueue.length ? shopQueue.shift() : "0";
       if (prompt.includes("CHOICE (C/S)")) return "C";
       if (prompt.includes("INITIALS")) return "SYS";
@@ -270,8 +272,11 @@ console.log("\n=== E2E #2: Full 5-Leg Strategic Victory ===");
 
     assert(res.ok, `Strategic 5-leg playthrough exited cleanly (${res.error || "ok"})`);
     assert(res.output.includes("CARRIER COMPLETE - PACIFIC GATEWAY!"), "Reached Pacific Gateway victory screen");
-    assert(res.loresDraws > 150, `Lo-res phosphor graphics drew ${res.loresDraws} pixels (title + 5 route maps)`);
-    assert(res.output.includes("LAB CARD CODEX"), "Opened Lab Card Codex from menu");
+    assert(res.output.includes("GRADE: "), "Displayed Sysop letter grade on victory report card");
+    assert(res.output.includes("LINE FORECAST:"), "Displayed dynamic Line Forecast before route choice");
+    assert(res.output.includes("HTTP/0.9 GET /CLUB.HTML"), "Rendered Leg 4 HTTP/0.9 live hub terminal");
+    assert(res.loresDraws > 150, `Lo-res phosphor graphics drew ${res.loresDraws} pixels (title + 5 sculpted maps + waveforms)`);
+    assert(res.output.includes("LAB CARD CODEX - PAGE 2/2"), "Paginated 16-card Lab Card Codex to Page 2/2");
     assert(res.output.includes("SYSOP MERIT BADGES & HALL OF SYSOPS"), "Opened Badges & Hall of Sysops viewer");
     assert(res.output.includes("  1  SYS  "), "Recorded player initials in Hall of Sysops rank 1");
     assert(res.output.includes("*70 CALL WAITING DISABLED"), "AT Command Bench handled AT*70");
@@ -313,6 +318,7 @@ console.log("\n=== E2E #3: Mid-Run Save & Resume ===");
       if (prompt.includes("CHOOSE ROUTE")) return "3";
       if (prompt.includes("ACTION (1/2)")) return "1";
       if (prompt.includes("DECISION (1/2)")) return "1";
+      if (prompt.includes("HUB ACTION")) return "2"; // Swap floppy tips (+2 QT)
       if (prompt.includes("BUY ITEM")) return shopA.length ? shopA.shift() : "0";
       if (prompt.includes("CHOICE (C/S)")) return "S"; // Save & exit to menu!
       return "";
@@ -323,7 +329,7 @@ console.log("\n=== E2E #3: Mid-Run Save & Resume ===");
     // Session B: launch fresh, detect SAVE.TXT, resume from Leg 2 and finish to victory!
     // Also inject unsafe punctuation into Sysop Initials ("w,i:r!") to verify sanitization.
     let menuB = 0;
-    let shopB = ["2", "4", "0", "5", "0", "6", "0"];
+    let shopB = ["8", "2", "4", "0", "5", "0", "6", "0"];
     const resB = await playScripted(vfsDir, (prompt) => {
       if (prompt.includes("PRESS RETURN")) return "";
       if (prompt.includes("SELECT (1-7)")) {
@@ -335,6 +341,7 @@ console.log("\n=== E2E #3: Mid-Run Save & Resume ===");
       if (prompt.includes("CHOOSE ROUTE")) return "2";
       if (prompt.includes("ACTION (1/2)")) return "1";
       if (prompt.includes("DECISION (1/2)")) return "1";
+      if (prompt.includes("HUB ACTION")) return "1"; // Post sysop log (+1 PT, +50 score)
       if (prompt.includes("BUY ITEM")) return shopB.length ? shopB.shift() : "0";
       if (prompt.includes("CHOICE (C/S)")) return "C";
       if (prompt.includes("INITIALS")) return "w!i$r";
@@ -342,6 +349,7 @@ console.log("\n=== E2E #3: Mid-Run Save & Resume ===");
     });
     assert(resB.ok && resB.output.includes("RESUME SAVED (LEG 2 SD 1984)"), "Session B displayed saved Leg 2 and Seed 1984 on menu");
     assert(resB.output.includes("LEG 2/5 1984"), "Session B resumed cleanly at Leg 2 (1984)");
+    assert(resB.output.includes("SOLD SPARE 5.25 DISK!"), "Used emergency floppy swap in shop");
     assert(resB.output.includes("CARRIER COMPLETE - PACIFIC GATEWAY!"), "Session B completed resumed run to victory");
     assert(resB.output.includes("  1  WIR  "), "Sanitized unsafe initials ('w!i$r') cleanly to 'WIR' in Hall of Sysops");
     const logRaw = fs.readFileSync(path.join(vfsDir, "LOG.TXT"), "utf8");
@@ -354,7 +362,22 @@ console.log("\n=== E2E #3: Mid-Run Save & Resume ===");
   }
 }
 
-// --- 5. Security Test: VFS Path Traversal Rejection in run_bas.mjs ---
+// --- 5. Standalone LABCALC Utility E2E Test ---
+console.log("\n=== E2E #4: Standalone LABCALC Disk Utility ===");
+{
+  const res = await runBas({
+    sourcePath: path.join(SRC_DIR, "LABCALC.bas"),
+    vfsDir: SRC_DIR,
+    inputs: ["1", "2000", "", "2", "2000", "", "3", "A", "", "4", "2000", "2", "", "5"]
+  });
+  assert(res.ok && res.output.includes("LABCALC CLOSED."), "LABCALC ran all 4 calculators and exited cleanly");
+  assert(res.output.includes("2400 V.22BIS"), "LABCALC speed table includes V.22bis 2400 bit/s");
+  assert(res.output.includes("128-BYTE BLOCKS:  16"), "LABCALC XMODEM planner computed 16 blocks for 2000 bytes");
+  assert(res.output.includes("[0] 10000010 [1]"), "LABCALC 8N1 inspector framed ASCII 'A' (65) LSB-first");
+  assert(res.output.includes("SAVINGS:      2 QUARTERS PER CALL"), "LABCALC toll estimator compared 300 vs 9600 baud");
+}
+
+// --- 6. Security Test: VFS Path Traversal Rejection in run_bas.mjs ---
 console.log("\n=== Security Test: VFS Path Traversal Guard ===");
 {
   const vfsDir = makeTempDiskDir();

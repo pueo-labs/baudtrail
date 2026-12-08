@@ -1,0 +1,28 @@
+# Classroom and computer lab guide
+
+baudtrail is designed to fit inside a single 40-minute school computer lab period on a 64K enhanced Apple IIe running DOS 3.3 (or a local emulator / host runner).
+
+## 40-minute lesson outline
+
+1. **Minutes 0 to 5: Chalkboard seed setup.** Write one 4-digit seed on the board (for example, `1978`, `1984`, `1988` or `1993`). Every student enters the same seed so the entire room faces the exact same line forecasts, busy signals and historical dilemmas.
+2. **Minutes 5 to 15: First run (instructive failure).** Let students play freely on Lab Period mode without hints. Most first-time players try daytime direct long-distance calls at 300 baud and run out of quarters or hit the 40-minute bell by Leg 3 or 4. Ask students to read their Post-Mortem screen and inspect the static-scarred `CLUB.TXT` printout.
+3. **Minutes 15 to 30: Second run (strategy and upgrades).** Students switch roles (Wirehead, Editor or Night Owl), read the Line Forecast before picking routes, invest early in XMODEM (`H02`), Hayes AT (`H03`), V.32 9600 (`H07`) and V.42/V.42bis (`H08`/`H09`), and aim to reach the Pacific Gateway with a clean newsletter and a letter grade (`S`, `A`, `B`, `C`, `D`).
+4. **Minutes 30 to 40: Debrief and `LIST` exploration.** Compare Hall of Sysops scores for the chalkboard seed, open the Lab Card Codex (`H01` through `H16`), and have students inspect the live Applesoft code on the floppy.
+
+## Curated chalkboard seeds
+
+| Seed | Suggested classroom focus |
+|---|---|
+| `1978` | Classic balanced run: tests early 300-baud static and XMODEM value |
+| `1984` | Store-and-forward showcase: rewards Night Owl relay discounts |
+| `1988` | High-noise trunk test: highlights V.42 error control and Wirehead perk |
+| `1993` | Tight-budget web run: rewards careful quarter management into Leg 4-5 |
+
+## Hands-on Applesoft `LIST` exercises
+
+Because both `BAUDTRAIL` and `LABCALC` are plain, student-readable Applesoft BASIC programs with `REM` section headers and a variable dictionary at the top:
+
+1. **Read the PRNG:** `LIST 1300-1340` in `BAUDTRAIL`. Ask students why a custom integer-safe Lehmer generator (`SN = (SN * 75 + 74) mod 65537`) is used instead of `RND(1)` so every machine in the room gets the exact same chalkboard seed.
+2. **Inspect 8N1 wire framing:** `RUN LABCALC`, pick `[3] ASCII 8N1 SERIAL WIRE VIEWER`, then `LIST 3000-3150`. Have students verify why sending 1 ASCII character takes 10 bits on an asynchronous serial line (1 start bit + 8 data bits LSB-first + 1 stop bit).
+3. **Audit a modification:** Have students make a small edit to a copy of `LABCALC`, save it to a scratch disk, and `RUN AUDIT` to verify their code obeys the pure-Applesoft language rules.
+4. **Read the primary sources:** Pair each unlocked Lab Card ID (`H01` through `H16`) with its full citation in [docs/history.md](history.md).
