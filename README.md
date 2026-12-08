@@ -1,6 +1,6 @@
 # baudtrail
 
-**The computer lab has one phone line, a 300-baud modem and forty minutes until the bell.** baudtrail is a trail game for the school computer lab, written in 100% Applesoft BASIC for the enhanced Apple IIe. You carry the club newsletter across the country and across the years, from a hobbyist bulletin board in 1978 to the day the web's software was given away in 1993 and the 56k modems after it. Budget your quarters for long distance, survive busy signals and line noise, and learn why store-and-forward, error checking and faster modems mattered. Every historical fact on screen is sourced in [docs/history.md](docs/history.md).
+**The computer lab has one phone line, a 300-baud modem and forty minutes until the bell.** baudtrail is a trail and network-strategy game for the school computer lab, written in 100% Applesoft BASIC for the enhanced Apple IIe. You carry the club newsletter (`CLUB.TXT`) across the country and across the years, from a hobbyist bulletin board in 1978 to FidoNet store-and-forward in 1984, 9600 bit/s error-correcting modems in 1988, the public release of the web's software in 1993 and V.90 56k modems in 1998. Budget your quarters for long distance, survive busy signals and line noise, and learn why protocols, routing and faster modems mattered. Every historical fact on screen is sourced in [docs/history.md](docs/history.md).
 
 ```
 > be Applesoft
@@ -11,51 +11,53 @@
 > mfw the history of the internet is busy signals
 ```
 
-**Status: docs and research only.** No code yet. Memory figures below are taken from Apple's manuals and are re-checked in [docs/research.md](docs/research.md).
-
 ## Why Applesoft
 
-School labs in the 1980s ran educational software on the Apple II, and a lot of it was written in Applesoft: a BASIC that a curious student could `LIST`, read and change. A school-lab game written the same way can be read line by line, which is half the lesson. Turn-based text and simple pictures are what Applesoft does well, so the game is built from those.
+School labs in the 1980s ran educational software on the Apple II, and much of it was written in Applesoft: a BASIC that a curious student could `LIST`, read and modify. A school-lab game written the same way can be inspected line by line, which is half the lesson. Turn-based strategy, 40-column phosphor text, lo-res route maps and DOS 3.3 text data files are what Applesoft does well, so the game is built entirely from those.
 
 ## How it plays
 
-- **Five legs.** Each leg is an era: hobbyist boards at 300 baud; a store-and-forward network that moves mail at night; 9600 bit/s modems; the public release of the web's software; 28.8k, 33.6k and 56k modems. Each leg ends at a "node" where the newsletter must arrive.
-- **Resources.** Quarters (long-distance money), line time (minutes before somebody needs the phone), patience, and your modem.
-- **Hazards.** Busy signals, line noise that garbles your text, a node that is down, a call-waiting click that drops the carrier, a storm.
-- **Decisions.** Call direct or wait for the cheap night-time relay; send now at 300 baud or save up for a faster modem; resend or trust a garbled copy.
-- **Sourced facts.** Between legs, a short "lab card" tells what really happened, with the source named on screen and linked in [docs/history.md](docs/history.md). Invented characters and events are labeled as fiction.
-- **Length.** One run fits a class period. The first run usually fails, instructively, and the failure message is worth reading.
+- **Five eras (five legs).** 1978 hobbyist boards at 300 baud; 1984 store-and-forward relays; 1988 9600 bit/s modems with V.42/V.42bis; 1993 open web software and Mosaic; 1998 V.34 and V.90 56k modems.
+- **Deterministic chalkboard seeds.** Enter a shared 4-digit seed so everyone in the computer lab faces the exact same weather, busy lines and hazards.
+- **Three student roles (FICTION).** Play as the Wirehead (noise immunity and cheaper hardware), the Editor (extra quarters and clean-copy bonus) or the Night Owl (extra lab minutes and cheaper relays).
+- **Live transfer simulation.** Watch the 2,000-character newsletter crawl across the screen at 300 baud (30 chars/sec) and fly at 56k. When line noise strikes mid-transfer, choose on the fly to NAK and resend or accept a garbled block.
+- **Real gear progression.** Spend saved quarters on XMODEM software, a Hayes 1200 smart modem, a `*70` call-waiting blocker, V.32 9600, V.42/V.42bis error control and compression, and V.34/V.90 dial-up upgrades.
+- **Persistent disk Lab Logbook.** Unlock all 12 sourced Lab Cards into a browsable Codex, earn 8 Sysop Merit Badges, record runs in the Hall of Sysops (`LOG.TXT`) and save/resume mid-run (`SAVE.TXT`) when the class bell rings.
+- **Sourced facts, labeled fiction.** Every lab card cites a verified primary or contemporary source ID (`H01` through `H12`) in [docs/history.md](docs/history.md). Invented people, clubs and boards are labeled `FICTION`.
+- **Instructive first failure.** One run fits a 40-minute class period. Trying to brute-force daytime long distance at 300 baud usually fails instructively, with a deadpan post-mortem and a preview of your static-scarred newsletter.
 
 ## The language rule
 
 > Applesoft BASIC only. No machine language, no ampersand routines, no libraries.
 
-- **Product:** plain Applesoft source in `src/` as text. No `CALL` to machine code, no `&`, no `USR`, no shape tables loaded from binary files. The game runs on a stock enhanced Apple IIe with a disk drive.
-- **Tooling, labeled as tooling:** [AppleCommander](https://github.com/AppleCommander/AppleCommander) (Java) tokenizes the text source with its `bt` tool and writes it onto a 140K DOS 3.3 disk image with `ac`; a host-side Applesoft interpreter runs logic checks in tests (see [ROADMAP.md](ROADMAP.md)). Neither is a dependency of the game.
+- **Product:** plain Applesoft source in `src/` as text, plus DOS 3.3 text data files. No `CALL`, no `&`, no `USR`, no `BLOAD`/`BRUN`, no shape tables loaded from binary files, no host-interpreter extensions. Enforced by `tools/AUDIT.bas`, itself written in Applesoft.
+- **Tooling, labeled as tooling:** [AppleCommander 16.0](https://github.com/AppleCommander/AppleCommander/releases/tag/16.0) (`ac`) tokenizes the text source and builds the 140K DOS 3.3 disk image; [jsbasic](https://github.com/inexorabletash/jsbasic) (pinned to commit `bff32795f65d19527b8d96f60e22734d119262dd`) runs automated Applesoft tests on the host. Neither is a dependency of the game.
 - **No Apple ROMs anywhere in the repo or in CI.** Emulator and real-hardware playtests happen locally with ROMs and machines the tester already owns.
 - **Network:** none. The game is about modems; it does not use one.
 
 ## Target machine
 
-An enhanced Apple IIe (65C02 at about 1.02 MHz) with 64K of RAM and one Disk II drive, running DOS 3.3. Facts from Apple's manuals:
+An enhanced Apple IIe (65C02 at about 1.02 MHz) with 64K of RAM and one Disk II drive, running DOS 3.3.
 
-- Applesoft program and variable space begins at $0800; DOS 3.3 occupies $9600 to $BFFF; hi-res page 1 is $2000 to $3FFF and page 2 is $4000 to $5FFF ([Applesoft BASIC Programmer's Reference Manual, Volume 2, Appendix H](https://www.apple.asimov.net/documentation/programming/basic/49163108-Apple-II-Applesoft-BASIC-Programmer-s-Reference-Manual-Volume-2.pdf)).
-- The 128K configuration needs an extended 80-column card, and Apple's manual says: "Do not attempt to use the auxiliary memory from a BASIC program." ([Apple IIe Technical Reference Manual](https://archive.org/details/Apple_IIe_Technical_Reference_Manual))
+- Applesoft program and variable space begins at `$0800`; DOS 3.3 occupies `$9600` to `$BFFF`; text and lo-res page 1 sits at `$0400` to `$07FF` ([Applesoft BASIC Programmer's Reference Manual, Volume 2, Appendix H](https://www.apple.asimov.net/documentation/programming/basic/49163108-Apple-II-Applesoft-BASIC-Programmer-s-Reference-Manual-Volume-2.pdf)).
+- Auxiliary memory on a 128K card is never used ([Apple IIe Technical Reference Manual](https://archive.org/details/Apple_IIe_Technical_Reference_Manual)).
+- With DOS 3.3 resident and no hi-res page in use, `$0801` to `$95FF` gives 36,863 bytes. baudtrail budgets at most 24 KB for the tokenized program and stores narrative cards, events and nodes in DOS 3.3 text files, leaving more than 12 KB free for variables and strings.
 
-So baudtrail targets 64K and uses only main memory. With DOS 3.3 loaded and no hi-res page in use, program, variables and strings share $0801 to $95FF, which is 36,863 bytes. The game uses 40-column text and lo-res graphics, which live in the text page at $0400 and cost no program space. Hi-res pictures are a later decision because they would cut the space to 22,015 bytes with the program moved above page 1 (see [docs/research.md](docs/research.md)).
+## The disk and build
 
-## The disk
+The build produces `build/baudtrail.dsk`, a 140K DOS 3.3 data disk holding the tokenized `BAUDTRAIL` program and its text data files (`NODES.TXT`, `CARDS.TXT`, `EVENTS.TXT`). To play on an emulator or real IIe, boot your own DOS 3.3 system disk, insert the baudtrail disk and type `RUN BAUDTRAIL`. Disk images are built, never committed.
 
-The build produces `baudtrail.dsk`, a 140K DOS 3.3 data disk holding the tokenized program and its data files. To play, boot your own DOS 3.3 system disk, put in the baudtrail disk and type `RUN BAUDTRAIL`. A bootable image would need an Apple operating system on the disk; that is left to the owner to decide and is not done here. Disk images are built, never committed.
-
-Toolchain pins: AppleCommander 16.0 (released Dec 5, 2026, [release](https://github.com/AppleCommander/AppleCommander/releases/tag/16.0)); Java runtime as AppleCommander requires. The host interpreter is pinned by commit when the first test lands.
+Toolchain pins:
+- AppleCommander `16.0` (released Dec 5, 2026, [release](https://github.com/AppleCommander/AppleCommander/releases/tag/16.0))
+- Host interpreter: `inexorabletash/jsbasic` commit `bff32795f65d19527b8d96f60e22734d119262dd`
 
 ## Docs
 
 - [PRINCIPLES.md](PRINCIPLES.md): goals and non-goals.
-- [ROADMAP.md](ROADMAP.md): staged plan with exit criteria.
-- [docs/history.md](docs/history.md): every historical fact the game states, with its source.
-- [docs/research.md](docs/research.md): machine facts and toolchain.
+- [ROADMAP.md](ROADMAP.md): wave-by-wave plan with runnable exit criteria.
+- [docs/design.md](docs/design.md): gameplay systems, modern features and DOS 3.3 data schemas.
+- [docs/history.md](docs/history.md): every historical fact the game states (`H01` through `H12`), with its source.
+- [docs/research.md](docs/research.md): Apple IIe hardware facts, memory budget and toolchain pins.
 - [docs/prior-art.md](docs/prior-art.md): what exists and what is new.
 
 ## License

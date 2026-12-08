@@ -1,0 +1,87 @@
+# Game design and architecture
+
+baudtrail is a turn-based trail and network-strategy game written in 100% Applesoft BASIC for a 64K enhanced Apple IIe with DOS 3.3. It combines authentic 1980s school-lab presentation with modern tactical roguelite design: deterministic class seeds, distinct playstyles, branching routes, risk/reward protocol upgrades, live transfer simulation, persistent cross-run archive, merit badges and save/resume.
+
+## Premise (FICTION)
+
+You are the student sysop of the Creekside High Computer Club. Your club has one shared phone line, a jar of quarters from the bake sale, forty minutes before the lab bell rings, and a 2,000-character newsletter (`CLUB.TXT`) that must reach the coastal hub across five eras of networking history (1978, 1984, 1988, 1993 and 1998).
+
+## Modern features in a 64K retro system
+
+1. **Deterministic chalkboard seeds.** A pure-Applesoft PRNG (`SN = (SN * 75 + 74) mod 65537`) lets an entire computer lab enter the same 4-digit seed and play the exact same weather, busy signals and event sequence.
+2. **Three club roles (FICTION).** Distinct loadouts change starting quarters, line minutes, patience and passive bonuses:
+   - **WIREHEAD:** 16 quarters, 38 min, 12 patience. Hardware tinkerer: -15% line noise and -1 quarter discount on hardware upgrades.
+   - **EDITOR:** 22 quarters, 40 min, 10 patience. Newsletter chief: starts at 100% copy integrity, +25% bonus score for clean delivery.
+   - **NIGHT OWL:** 18 quarters, 46 min, 11 patience. Janitor's hall pass: extra lab minutes and -1 quarter discount on off-peak store-and-forward hops.
+3. **Three pacing modes.**
+   - **LAB PERIOD (Standard):** Tuned so a naive 300-baud daytime run fails instructively, while a thoughtful second run finishes in 15 to 25 minutes.
+   - **STRICT TOLL (Hard):** Tighter quarters, heavier static and more busy signals.
+   - **CLASSROOM FAST (Demo):** Shorter transfer pacing for quick demonstrations and automated end-to-end runs.
+4. **Persistent split-screen HUD.** Uses documented Apple IIe text window margin `POKE 34,4` to pin a 4-line status header (Era/Year, Quarters, Minutes, Patience, Modem/Gear, Copy Integrity) above a clean scrolling 20-line terminal log. Resets `POKE 34,0` for full-screen graphics and exit.
+5. **Lo-res phosphor visuals (zero extra RAM).** Uses Apple II `GR` 40x40 lo-res mode in the existing text page (`$0400-$07FF`) for:
+   - An acoustic-coupler and carrier-wave title graphic.
+   - A coast-to-coast route map showing your hop progress across the country.
+   - Strictly green, amber, grey and black phosphor colors (`0, 4, 5, 10, 12, 13, 15`). No neon, no magenta.
+6. **Branching route strategy per era.** At each leg, players pick among three connection routes with distinct quarter cost, minute cost, busy-signal risk and static risk:
+   - **Direct long-distance call:** fastest in minutes, highest quarter toll, exposed to daytime busy lines and noise.
+   - **Off-peak store-and-forward relay:** saves quarters by waiting for cheap night/relay windows (unlocked from Leg 2 onward; in Leg 1, local club mirror requires patience/wait).
+   - **Careful local hub / protocol link:** balanced cost with extra safety margin for integrity.
+7. **Live baud-rate and packet transfer simulator.** Shows real 8N1 transfer physics derived in [history.md](history.md). At 300 baud, characters and 128-byte blocks crawl across the screen; when static hits a block mid-transfer, the player chooses live:
+   - **NAK / RESEND:** spend extra time and toll to repair the block (much cheaper and cleaner once XMODEM or V.42 is installed).
+   - **ACCEPT GARBLE:** keep moving, losing Copy Integrity %; the final printed excerpt of `CLUB.TXT` visibly displays static scars matching any lost integrity.
+8. **Hardware and protocol upgrade shelf.** Between legs, spend saved quarters on era-authentic upgrades tied to [history.md](history.md):
+   - `XMODEM` software disk (H02): cuts packet retransmit penalty and garble damage in half.
+   - `HAYES AT` 1200-baud smart modem (H03): 4x faster than 300 baud and auto-redials busy lines (halves busy-signal patience loss).
+   - `*70` call-waiting blocker: blocks mid-call call-waiting carrier drops.
+   - `V.32 9600` modem (H07): 9600 bit/s transfer speed (Leg 3+).
+   - `V.42/42BIS` error control and compression (H08, H09): absorbs line noise automatically and compresses text transfer time (Leg 3+).
+   - `V.34 28.8K` / `V.90 56K` modem (H12): peak dial-up speeds for the web era (Leg 4-5).
+9. **Save and resume (`SAVE.TXT`).** Save between legs if the real school bell rings; resume seamlessly from the title screen.
+10. **Persistent Lab Logbook (`LOG.TXT`), Codex and Merit Badges.** Saved to the DOS 3.3 floppy across runs:
+    - **Lab Card Codex:** browse all 12 sourced historical cards (`H01`-`H12`) unlocked across runs, complete with source citations and completion count.
+    - **8 Sysop Merit Badges:**
+      1. `FIRST POST-MORTEM` (learn from an instructive first failure)
+      2. `CLEAN COPY` (finish with 100% newsletter integrity)
+      3. `QUARTER KEEPER` (finish with 8 or more quarters left)
+      4. `BELL BEATER` (finish with 10 or more minutes left)
+      5. `STATIC SURVIVOR` (survive 3 or more line hazards in one run)
+      6. `PROTOCOL NERD` (equip XMODEM and V.42/42BIS in one run)
+      7. `PEAK DIAL-UP` (reach V.90 56K in Leg 5)
+      8. `FULL ARCHIVE` (unlock all 12 historical lab cards)
+    - **Hall of Sysops:** top 5 completed runs stored on disk with initials, seed, role, score and integrity.
+
+## Five-leg progression
+
+| Leg | Year | Era | Destination Node (FICTION) | Sourced Cards | Core Strategic Lesson |
+|---|---|---|---|---|---|
+| 1 | 1978 | Hobbyist Board | MIDWEST CACHE HUB (Chicago) | H01, H02, H03 | One line means busy signals; XMODEM repairs noise |
+| 2 | 1984 | Store and Forward | GATEWAY RELAY (St. Louis) | H04, H05, H06 | Night relays beat toll costs; bad node lists dial 4 AM |
+| 3 | 1988 | 9600 bit/s Era | ROCKY BACKBONE (Denver) | H07, H08, H09 | V.32 speed plus V.42/V.42bis crush noise and toll time |
+| 4 | 1993 | Public Web | PRAIRIE CAMPUS (Urbana) | H10, H11 | Open web code and browsers turn text files into pages |
+| 5 | 1998 | Peak Dial-Up | PACIFIC GATEWAY (Bay Area) | H12 | V.34 and V.90 push copper lines to their asymmetric limit |
+
+## Program structure (`src/BAUDTRAIL.bas`)
+
+Numbered cleanly by functional blocks so a student typing `LIST 1000-1999` can read one module at a time:
+
+- `10-299`: Header, variable dictionary (`REM`), initialization, logbook load, title screen and main menu.
+- `300-699`: New-run setup (seed, role, mode), main 5-leg loop, end-of-leg flow and victory/post-mortem router.
+- `1000-1999`: Persistent split-screen HUD, input helpers, deterministic PRNG and optional speaker clicks.
+- `2000-2999`: Lo-res phosphor art (title acoustic coupler and coast-to-coast route map).
+- `3000-3999`: Route selection and era node loader (`NODES.TXT`).
+- `4000-4999`: Live baud-rate and packet transfer simulator (8N1 physics, static hits, NAK/resend vs accept).
+- `5000-5999`: Era dilemma and hazard deck engine (`EVENTS.TXT`).
+- `6000-6999`: Hardware and protocol upgrade shop.
+- `7000-7999`: Lab card display (`CARDS.TXT`) and Lab Card Codex browser.
+- `8000-8999`: Save/resume (`SAVE.TXT`), persistent Lab Logbook (`LOG.TXT`), Merit Badges and Hall of Sysops.
+- `9000-9999`: Instructive post-mortem, victory summary, garbled newsletter preview and clean exit.
+
+## DOS 3.3 data file schemas
+
+All files live in `src/` as plain ASCII text and are written to `baudtrail.dsk` with `ac -ptx`. Fields never contain unquoted commas or colons so DOS 3.3 `INPUT` reads them reliably without splitting:
+
+- `NODES.TXT`: `count` followed by 5 era records (era number, year, era title, hub name, direct quarters/mins/noise, relay quarters/mins/noise, careful quarters/mins/noise).
+- `CARDS.TXT`: `count` followed by 12 lab card records (card ID `H01`-`H12`, leg, year, title, 4 wrapped lines <= 38 chars, source citation line <= 38 chars).
+- `EVENTS.TXT`: `count` followed by 15 era dilemmas (3 per leg: leg, event title, 2 prompt lines, choice A label + deltas + outcome line, choice B label + deltas + outcome line, hazard tag).
+- `SAVE.TXT`: version tag + full serialized run state (seed, role, mode, leg, quarters, minutes, patience, integrity, modem tier, gear flags, hazards survived, score).
+- `LOG.TXT`: version tag + unlocked card bitmask (12 chars of `0`/`1`) + 8 badge flags + total runs + top 5 Hall of Sysops entries.

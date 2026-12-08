@@ -1,48 +1,66 @@
 # Roadmap
 
-Small stages, each with an exit criterion that can be run. This is a plan, not a promise. All stages follow the language rule in the [README](README.md).
+Small waves, each with a runnable exit criterion. All waves follow the language rule in [README.md](README.md) and the architecture in [docs/design.md](docs/design.md).
 
-**Testing approach.** CI never uses Apple ROMs. Automated checks are (1) a tokenize-and-lint step with AppleCommander's `bt` tool, and (2) logic checks that run Applesoft test programs on a host-side Applesoft interpreter. Both are tooling, never dependencies. Emulator and real-hardware playtests are local, with the tester's own ROMs and machines, and are recorded in `docs/playtests.md` when they happen.
+**Testing approach.** CI never uses Apple ROMs. Automated checks are:
+1. `tools/AUDIT.bas` (written in Applesoft) run on the pinned host interpreter (`jsbasic` commit `bff32795f65d19527b8d96f60e22734d119262dd`).
+2. Applesoft logic, save/load, card and end-to-end tests in `test/` run on pinned `jsbasic`.
+3. History-citation and formatting checks verifying every card in `src/CARDS.TXT` traces to `docs/history.md`.
+4. Tokenize, memory-budget and bit-for-bit deterministic disk-image verification with pinned AppleCommander 16.0 (`ac`).
 
-**CI.** No workflow is committed at the docs stage. When CI arrives it runs on the owner's private self-hosted runners with user-space installs only (Java and AppleCommander unpacked under the runner user, no root).
+Emulator and real-hardware playtests happen locally with the tester's own ROMs and machines and are recorded in `docs/playtests.md`.
 
-## Stage 0: docs and research (this commit)
+**CI.** When CI is added to this private repository, it runs only on self-hosted runners with user-space installs and no hosted fallback.
 
-**Exit:** the owner has reviewed the docs.
+## Wave 0 (Stage 0): docs, research and architecture
 
-## Stage 1: language-rule auditor
+- Sourced historical table (`H01` through `H12`) in [docs/history.md](docs/history.md).
+- Hardware limits, safe `PEEK`/`POKE` list, deterministic PRNG and pinned toolchain in [docs/research.md](docs/research.md).
+- Full game design, modular layout and DOS 3.3 data schemas in [docs/design.md](docs/design.md).
 
-- The first code milestone: `AUDIT`, an Applesoft program that reads each source file as a DOS text file and fails on `CALL`, `&`, `USR`, `POKE` to addresses outside an allow-list (text, lo-res and soft-switch locations listed in the auditor), `BLOAD`, `BRUN`, and lines over 239 characters.
-- Choose and pin the host interpreter. Candidate: [jsbasic](https://github.com/inexorabletash/jsbasic) (Apache-2.0), whose README says it implements "only a subset of DOS 3.3 and ProDOS useful for basic file I/O". Whether that subset covers the auditor's text-file reads is checked here; if not, the auditor runs in a local emulator and CI runs only the tokenize step until a fit is found.
+**Exit:** every planned feature fits 64K main RAM with DOS 3.3 and every historical fact cites a verified primary or contemporary source.
 
-**Exit:** the auditor passes on the tree and fails on five planted violations; `bt` tokenizes every source file without error.
+## Wave 1 (Stage 1): language-rule auditor and pinned host runner
 
-## Stage 2: engine skeleton
+- `tools/AUDIT.bas`: pure Applesoft auditor that reads source files via DOS 3.3 `OPEN`/`READ`/`GET` and rejects `CALL`, `&`, `USR`, `BLOAD`, `BRUN`, `SHLOAD`, `POKE` outside the documented allow-list, lines over 239 characters, and `jsbasic` extensions (`:` line continuation, `==`, `$` hex literals, `HSCRN`, string `DEF FN`).
+- `tools/run_bas.mjs`: Node.js host runner wrapping pinned `jsbasic` with directory-backed DOS 3.3 VFS and scripted input.
+- `test/audit_fixtures/`: planted violation files covering every banned construct.
 
-- Main loop, resources, one leg, one hazard, lab-card display, save and load to a DOS text file.
-- Test programs for resource arithmetic and event selection, run on the host interpreter.
+**Exit:** `AUDIT.bas` passes on itself and all clean sources, and fails on all planted violations.
 
-**Exit:** a scripted run of one leg on the host interpreter matches the expected resource totals.
+## Wave 2 (Stage 2): core engine, HUD, data loader and unit tests
 
-## Stage 3: five legs and the history pass
+- `src/BAUDTRAIL.bas`: modular engine with persistent `POKE 34,4` HUD, deterministic chalkboard PRNG, 3 lab roles, route selector, live 8N1 baud and packet transfer simulator, upgrade shop, save/resume (`SAVE.TXT`) and persistent Lab Logbook (`LOG.TXT`) with Codex, 8 Merit Badges and Hall of Sysops.
+- Initial DOS 3.3 data files in `src/` (`NODES.TXT`, `CARDS.TXT`, `EVENTS.TXT`).
+- Applesoft unit tests in `test/` (`TEST_PRNG.bas`, `TEST_MATH.bas`, `TEST_SAVE.bas`).
 
-- All legs, event decks, lab cards. Every card cites a row in [docs/history.md](docs/history.md); a test checks every card ID has a source row.
+**Exit:** all Applesoft unit tests pass on pinned `jsbasic` and match expected arithmetic, PRNG sequences and save/load round-trips.
 
-**Exit:** no card without a source; a full run fits in 30 minutes for a first-time player.
+## Wave 3 (Stage 3): all five eras, sourced lab cards and lo-res phosphor art
 
-## Stage 4: the disk
+- Complete 5-leg route table (`src/NODES.TXT`), all 12 sourced lab cards (`src/CARDS.TXT`) and 15 branching era dilemmas (`src/EVENTS.TXT`).
+- Lo-res phosphor scenes (`GR` acoustic coupler title and coast-to-coast route map using green, amber, grey and black only).
+- History citation checker (`tools/verify_history.mjs`) and end-to-end scripted playthrough tests (`test/TEST_CARDS.bas`, `test/TEST_E2E.bas`) covering both instructive failure and full 5-leg victory.
 
-- Build script (tooling) creating `baudtrail.dsk` with AppleCommander.
+**Exit:** zero unsourced cards; every card wraps within 40 columns; naive 300-baud daytime run fails instructively; strategic run completes all 5 legs and updates `LOG.TXT`.
 
-**Exit:** the disk image is rebuilt bit-for-bit from the same sources; a local emulator run loads and plays it.
+## Wave 4 (Stage 4): deterministic 140K DOS 3.3 disk build
 
-## Stage 5: lab test
+- `build.sh` and `tools/build.mjs`: tokenize every `.bas` file and pack all data files onto `build/baudtrail.dsk` with pinned AppleCommander 16.0 (`ac -dos140`, `ac -bas`, `ac -ptx`).
+- Automated tokenized byte-size check verifying `BAUDTRAIL` fits comfortably under the 24 KB program budget (leaving >12 KB free for variables and strings in 64K main RAM).
+- Automated bit-for-bit determinism check verifying two consecutive disk builds produce identical SHA-256 hashes.
 
-- Playtests with students or adults who never saw the code; tuning for the "first run fails instructively" goal; a real Apple IIe run recorded in `docs/playtests.md`.
+**Exit:** `baudtrail.dsk` builds cleanly and deterministically with AppleCommander 16.0, passes `AUDIT.bas`, passes all unit and E2E tests, and stays within the 24 KB tokenized memory budget.
 
-**Exit:** at least one full game on a real enhanced IIe, recorded with date and setup.
+## Wave 5 (Stage 5): lab playtest and real Apple IIe run
+
+- Playtests with students or adults who have never seen the code; balance tuning for the "first run fails instructively, second run wins within a class period" goal.
+- Measure string garbage-collection pauses and record at least one full game on a real enhanced Apple IIe in `docs/playtests.md`.
+
+**Exit:** at least one full game on a real enhanced IIe recorded with date, setup and GC timing notes.
 
 ## Later
 
-- Hi-res pictures for each leg if memory allows (see [docs/research.md](docs/research.md)).
-- A bootable disk image, if the owner decides how to handle the operating system on it.
+- Optional hi-res title or era plates if memory and disk space allow.
+- Optional teacher guide for running chalkboard-seed competitions in a 40-minute class period.
+- A bootable disk image only if the owner decides how to handle the operating system on it.
