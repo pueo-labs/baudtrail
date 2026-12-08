@@ -1,5 +1,8 @@
 # baudtrail
 
+[![CI](https://github.com/pueo-labs/baudtrail/actions/workflows/ci.yml/badge.svg)](https://github.com/pueo-labs/baudtrail/actions/workflows/ci.yml)
+[![Latest Release](https://img.shields.io/github/v/release/pueo-labs/baudtrail)](https://github.com/pueo-labs/baudtrail/releases/latest)
+
 **The computer lab has one phone line, a 300-baud modem and forty minutes until the bell.** baudtrail is a trail and network-strategy game for the school computer lab, written in 100% Applesoft BASIC for the enhanced Apple IIe. You carry the club newsletter (`CLUB.TXT`) across the country and across the years, from a hobbyist bulletin board in 1978 to FidoNet store-and-forward in 1984, 9600 bit/s error-correcting modems in 1988, the public release of the web's software in 1993 and V.90 56k modems in 1998. Budget your quarters for long distance, survive busy signals and line noise, and learn why protocols, routing and faster modems mattered. Every historical fact on screen is sourced in [docs/history.md](docs/history.md).
 
 ```
@@ -10,6 +13,16 @@
 > asked to teach the history of the internet
 > mfw the history of the internet is busy signals
 ```
+
+## Screens
+
+Captured directly from live execution of `src/BAUDTRAIL.bas` on the pinned host interpreter (40-column text and 40x40 lo-res graphics, green and amber phosphor):
+
+| Title screen (lo-res acoustic coupler) | Coast-to-coast route map (lo-res) |
+|---|---|
+| ![baudtrail lo-res title screen in green phosphor](docs/screenshots/01-title-lores.png) | ![baudtrail lo-res route map for Leg 1 in green phosphor](docs/screenshots/02-route-map.png) |
+| **Live 300-baud transfer & split-screen HUD** | **Sourced Lab Card H01 (amber phosphor)** |
+| ![baudtrail split-screen HUD and static hit prompt](docs/screenshots/03-transfer-hud.png) | ![baudtrail sourced lab card H01 in amber phosphor](docs/screenshots/04-lab-card.png) |
 
 ## Why Applesoft
 
@@ -22,6 +35,7 @@ School labs in the 1980s ran educational software on the Apple II, and much of i
 - **Three student roles (FICTION).** Play as the Wirehead (noise immunity and cheaper hardware), the Editor (extra quarters and clean-copy bonus) or the Night Owl (extra lab minutes and cheaper relays).
 - **Live transfer simulation.** Watch the 2,000-character newsletter crawl across the screen at 300 baud (30 chars/sec) and fly at 56k. When line noise strikes mid-transfer, choose on the fly to NAK and resend or accept a garbled block.
 - **Real gear progression.** Spend saved quarters on XMODEM software, a Hayes 1200 smart modem, a `*70` call-waiting blocker, V.32 9600, V.42/V.42bis error control and compression, and V.34/V.90 dial-up upgrades.
+- **Interactive Hayes AT Command Bench.** Practice `AT`, `ATI`, `ATDT`, `AT*70`, `ATH` and an 8N1 transfer-time calculator (`CALC`) right from the main menu.
 - **Persistent disk Lab Logbook.** Unlock all 12 sourced Lab Cards into a browsable Codex, earn 8 Sysop Merit Badges, record runs in the Hall of Sysops (`LOG.TXT`) and save/resume mid-run (`SAVE.TXT`) when the class bell rings.
 - **Sourced facts, labeled fiction.** Every lab card cites a verified primary or contemporary source ID (`H01` through `H12`) in [docs/history.md](docs/history.md). Invented people, clubs and boards are labeled `FICTION`.
 - **Instructive first failure.** One run fits a 40-minute class period. Trying to brute-force daytime long distance at 300 baud usually fails instructively, with a deadpan post-mortem and a preview of your static-scarred newsletter.
@@ -30,9 +44,9 @@ School labs in the 1980s ran educational software on the Apple II, and much of i
 
 > Applesoft BASIC only. No machine language, no ampersand routines, no libraries.
 
-- **Product:** plain Applesoft source in `src/` as text, plus DOS 3.3 text data files. No `CALL`, no `&`, no `USR`, no `BLOAD`/`BRUN`, no shape tables loaded from binary files, no host-interpreter extensions. Enforced by `tools/AUDIT.bas`, itself written in Applesoft.
+- **Product:** plain Applesoft source in `src/` as text, plus DOS 3.3 text data files. No `CALL`, no `&`, no `USR`, no `BLOAD`/`BRUN`, no shape tables loaded from binary files, no host-interpreter extensions. Enforced by [tools/AUDIT.bas](tools/AUDIT.bas), itself written in Applesoft.
 - **Tooling, labeled as tooling:** [AppleCommander 16.0](https://github.com/AppleCommander/AppleCommander/releases/tag/16.0) (`ac`) tokenizes the text source and builds the 140K DOS 3.3 disk image; [jsbasic](https://github.com/inexorabletash/jsbasic) (pinned to commit `bff32795f65d19527b8d96f60e22734d119262dd`) runs automated Applesoft tests on the host. Neither is a dependency of the game.
-- **No Apple ROMs anywhere in the repo or in CI.** Emulator and real-hardware playtests happen locally with ROMs and machines the tester already owns.
+- **No Apple ROMs anywhere in the repo, CI or releases.** Emulator and real-hardware playtests happen locally with ROMs and machines the tester already owns.
 - **Network:** none. The game is about modems; it does not use one.
 
 ## Target machine
@@ -41,11 +55,11 @@ An enhanced Apple IIe (65C02 at about 1.02 MHz) with 64K of RAM and one Disk II 
 
 - Applesoft program and variable space begins at `$0800`; DOS 3.3 occupies `$9600` to `$BFFF`; text and lo-res page 1 sits at `$0400` to `$07FF` ([Applesoft BASIC Programmer's Reference Manual, Volume 2, Appendix H](https://www.apple.asimov.net/documentation/programming/basic/49163108-Apple-II-Applesoft-BASIC-Programmer-s-Reference-Manual-Volume-2.pdf)).
 - Auxiliary memory on a 128K card is never used ([Apple IIe Technical Reference Manual](https://archive.org/details/Apple_IIe_Technical_Reference_Manual)).
-- With DOS 3.3 resident and no hi-res page in use, `$0801` to `$95FF` gives 36,863 bytes. baudtrail budgets at most 24 KB for the tokenized program and stores narrative cards, events and nodes in DOS 3.3 text files, leaving more than 12 KB free for variables and strings.
+- With DOS 3.3 resident and no hi-res page in use, `$0801` to `$95FF` gives 36,863 bytes. The tokenized `BAUDTRAIL` program measures roughly 19.3 KB (under the 24 KB budget), leaving more than 17 KB free for variables, arrays and strings while large prose lives in DOS 3.3 text files on disk.
 
 ## The disk and build
 
-The build produces `build/baudtrail.dsk`, a 140K DOS 3.3 data disk holding the tokenized `BAUDTRAIL` program, the on-disk `AUDIT` checker and the text data files (`NODES.TXT`, `CARDS.TXT`, `EVENTS.TXT`). To play on an emulator or real IIe, boot your own DOS 3.3 system disk, insert the baudtrail disk and type `RUN BAUDTRAIL`. Disk images are built, never committed.
+Grab `baudtrail.dsk` from the [latest release](https://github.com/pueo-labs/baudtrail/releases/latest) or build it deterministically from source. The 140K DOS 3.3 data disk holds the tokenized `BAUDTRAIL` program, the on-disk `AUDIT` checker and the text data files (`NODES.TXT`, `CARDS.TXT`, `EVENTS.TXT`). To play on an emulator or real IIe, boot your own DOS 3.3 system disk, insert the baudtrail disk and type `RUN BAUDTRAIL`. Disk images are built, never committed.
 
 Run the full verification and disk-build pipeline:
 
@@ -55,10 +69,11 @@ Run the full verification and disk-build pipeline:
 node tools/build.mjs
 ```
 
-Individual checks:
+Individual tools:
 - `node tools/verify_history.mjs` (verifies all 12 lab cards against `docs/history.md`, DOS 3.3 `INPUT` safety, 40-column wrap and pure ASCII)
-- `node tools/run_audit.mjs` (runs `tools/AUDIT.bas` on pinned `jsbasic` against all clean `.bas` files and 8 planted violations)
-- `node tools/run_tests.mjs` (runs Applesoft unit tests and scripted E2E playthroughs on pinned `jsbasic`)
+- `node tools/run_audit.mjs` (runs `tools/AUDIT.bas` on pinned `jsbasic` against all clean `.bas` files and 10 planted violation fixtures)
+- `node tools/run_tests.mjs` (runs Applesoft unit tests, scripted E2E playthroughs, 39-column layout checks and VFS security checks on pinned `jsbasic`)
+- `node tools/render_screenshots.mjs` (regenerates the phosphor CRT screenshots in `docs/screenshots/` directly from live execution)
 
 Toolchain pins:
 - AppleCommander `16.0` (released Dec 5, 2026, [release](https://github.com/AppleCommander/AppleCommander/releases/tag/16.0))

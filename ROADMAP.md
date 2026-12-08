@@ -12,7 +12,7 @@ Emulator and real-hardware playtests happen locally with the tester's own ROMs a
 
 **CI.** Automated checks run in GitHub Actions on GitHub-hosted `ubuntu-latest` runners (no Apple ROMs, no `cancel-in-progress: true`).
 
-## Wave 0 (Stage 0): docs, research and architecture
+## Wave 0 (Stage 0): docs, research and architecture [DONE]
 
 - Sourced historical table (`H01` through `H12`) in [docs/history.md](docs/history.md).
 - Hardware limits, safe `PEEK`/`POKE` list, deterministic PRNG and pinned toolchain in [docs/research.md](docs/research.md).
@@ -20,7 +20,7 @@ Emulator and real-hardware playtests happen locally with the tester's own ROMs a
 
 **Exit:** every planned feature fits 64K main RAM with DOS 3.3 and every historical fact cites a verified primary or contemporary source.
 
-## Wave 1 (Stage 1): language-rule auditor and pinned host runner
+## Wave 1 (Stage 1): language-rule auditor and pinned host runner [DONE]
 
 - `tools/AUDIT.bas`: pure Applesoft auditor that reads source files via DOS 3.3 `OPEN`/`READ`/`GET` and rejects `CALL`, `&`, `USR`, `BLOAD`, `BRUN`, `SHLOAD`, `POKE` outside the documented allow-list, lines over 239 characters, and `jsbasic` extensions (`:` line continuation, `==`, `$` hex literals, `HSCRN`, string `DEF FN`).
 - `tools/run_bas.mjs`: Node.js host runner wrapping pinned `jsbasic` with directory-backed DOS 3.3 VFS and scripted input.
@@ -28,7 +28,7 @@ Emulator and real-hardware playtests happen locally with the tester's own ROMs a
 
 **Exit:** `AUDIT.bas` passes on itself and all clean sources, and fails on all planted violations.
 
-## Wave 2 (Stage 2): core engine, HUD, data loader and unit tests
+## Wave 2 (Stage 2): core engine, HUD, data loader and unit tests [DONE]
 
 - `src/BAUDTRAIL.bas`: modular engine with persistent `POKE 34,4` HUD, deterministic chalkboard PRNG, 3 lab roles, route selector, live 8N1 baud and packet transfer simulator, upgrade shop, save/resume (`SAVE.TXT`) and persistent Lab Logbook (`LOG.TXT`) with Codex, 8 Merit Badges and Hall of Sysops.
 - Initial DOS 3.3 data files in `src/` (`NODES.TXT`, `CARDS.TXT`, `EVENTS.TXT`).
@@ -36,7 +36,7 @@ Emulator and real-hardware playtests happen locally with the tester's own ROMs a
 
 **Exit:** all Applesoft unit tests pass on pinned `jsbasic` and match expected arithmetic, PRNG sequences and save/load round-trips.
 
-## Wave 3 (Stage 3): all five eras, sourced lab cards and lo-res phosphor art
+## Wave 3 (Stage 3): all five eras, sourced lab cards and lo-res phosphor art [DONE]
 
 - Complete 5-leg route table (`src/NODES.TXT`), all 12 sourced lab cards (`src/CARDS.TXT`) and 15 branching era dilemmas (`src/EVENTS.TXT`).
 - Lo-res phosphor scenes (`GR` acoustic coupler title and coast-to-coast route map using green, amber, grey and black only).
@@ -44,7 +44,7 @@ Emulator and real-hardware playtests happen locally with the tester's own ROMs a
 
 **Exit:** zero unsourced cards; every card wraps within 40 columns; naive 300-baud daytime run fails instructively; strategic run completes all 5 legs and updates `LOG.TXT`.
 
-## Wave 4 (Stage 4): deterministic 140K DOS 3.3 disk build
+## Wave 4 (Stage 4): deterministic 140K DOS 3.3 disk build [DONE]
 
 - `build.sh` and `tools/build.mjs`: tokenize every `.bas` file and pack all data files onto `build/baudtrail.dsk` with pinned AppleCommander 16.0 (`ac -dos140`, `ac -bas`, `ac -ptx`).
 - Automated tokenized byte-size check verifying `BAUDTRAIL` fits comfortably under the 24 KB program budget (leaving >12 KB free for variables and strings in 64K main RAM).
@@ -52,7 +52,7 @@ Emulator and real-hardware playtests happen locally with the tester's own ROMs a
 
 **Exit:** `baudtrail.dsk` builds cleanly and deterministically with AppleCommander 16.0, passes `AUDIT.bas`, passes all unit and E2E tests, and stays within the 24 KB tokenized memory budget.
 
-## Wave 5 (Stage 5): lab playtest and real Apple IIe run
+## Wave 5 (Stage 5): lab playtest and real Apple IIe run [NEXT]
 
 - Playtests with students or adults who have never seen the code; balance tuning for the "first run fails instructively, second run wins within a class period" goal.
 - Measure string garbage-collection pauses and record at least one full game on a real enhanced Apple IIe in `docs/playtests.md`.
