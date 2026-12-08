@@ -1,0 +1,24 @@
+# Built disk images and ROMs are never committed
+*.dsk
+*.do
+*.po
+*.nib
+*.woz
+*.2mg
+*.rom
+*.nes
+/build/
+
+# Tokenized output
+*.tok
+
+# Scratch
+/.agents/
+*.log
+*.tmp
+
+# Editors and OS
+.DS_Store
+.vscode/
+.idea/
+*.swp
