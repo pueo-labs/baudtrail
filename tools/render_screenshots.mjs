@@ -157,7 +157,7 @@ const THEMES = {
   }
 };
 
-function renderScreenPng(screen, themeName) {
+function renderScreenPng(screen, themeName, fontStyle = "iie") {
   const theme = THEMES[themeName];
   const pad = 20;
   const innerW = 560; // 40 cols * 14px
@@ -212,7 +212,13 @@ function renderScreenPng(screen, themeName) {
         const bits = glyph[gy];
         for (let gx = 0; gx < 5; gx += 1) {
           if (bits & (1 << (4 - gx))) {
-            fillRect(cellX + 2 + gx * 2, cellY + 2 + gy * 2, 2, 2, fg);
+            if (fontStyle === "silent700") {
+              fillRect(cellX + 2 + gx * 2, cellY + 2 + gy * 2, 1, 2, fg);
+            } else if (fontStyle === "boldcrt") {
+              fillRect(cellX + 1 + gx * 2, cellY + 2 + gy * 2, 3, 2, fg);
+            } else {
+              fillRect(cellX + 2 + gx * 2, cellY + 2 + gy * 2, 2, 2, fg);
+            }
           }
         }
       }
@@ -239,7 +245,7 @@ async function captureAll() {
   const code = fs.readFileSync(path.join(SRC_DIR, "BAUDTRAIL.bas"), "utf8");
 
   const vfsDir = fs.mkdtempSync(path.join(os.tmpdir(), "baudtrail-shot-"));
-  for (const f of ["NODES.TXT", "CARDS.TXT", "EVENTS.TXT", "STORY.TXT"]) {
+  for (const f of ["NODES.TXT", "CARDS.TXT", "EVENTS.TXT", "STORY.TXT", "SECRETS.TXT"]) {
     fs.copyFileSync(path.join(SRC_DIR, f), path.join(vfsDir, f));
   }
 
@@ -483,7 +489,7 @@ async function captureAll() {
 
   fs.mkdirSync(OUT_DIR, { recursive: true });
   for (const [name, item] of Object.entries(shots)) {
-    const png = renderScreenPng(item.snap, item.theme);
+    const png = renderScreenPng(item.snap, item.theme, item.font || "iie");
     const target = path.join(OUT_DIR, name);
     fs.writeFileSync(target, png);
     console.log(`[OK] Wrote ${path.relative(REPO_ROOT, target)} (${png.length} bytes)`);

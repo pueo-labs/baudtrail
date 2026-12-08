@@ -77,10 +77,12 @@ Numbered cleanly by functional blocks so a student typing `LIST 1000-1999` can r
 - `7000-7999`: Lab card display (`CARDS.TXT`, 16 cards `H01`-`H16`) and 2-page Lab Card Codex browser.
 - `8000-8999`: Save/resume (`SAVE.TXT` `BTSAVE3`), persistent Lab Logbook (`LOG.TXT` `BTLOG2`), Merit Badges and Hall of Sysops.
 - `9000-9799`: Instructive post-mortem, victory report card with letter grade (`S` to `D`), reactive `STORY.TXT` epilogues, garbled newsletter preview and clean exit.
-- `9800-9992`: Interactive Hayes AT Command Bench (`AT`, `ATI`, `ATDT`, `AT*70`, `ATH`, `CALC`, `HELP`).
+- `9790-9797`: Easter Egg lookup engine (`SECRETS.TXT`, 14 hidden phrases and secret Chalkboard Seeds with retro voice cues).
+- `9800-9992`: Interactive Hayes AT Command Bench (`AT`, `ATI`, `ATDT`, `AT*70`, `ATH`, `CALC`, `HELP` and secret phrases).
 
-Companion disk program:
+Companion disk and local tooling:
 - `src/LABCALC.bas` (`RUN LABCALC`): standalone Applesoft telecom lab tool with an 8N1 baud table (including V.22bis 2400), XMODEM 128-byte packet planner, ASCII 8N1 LSB-first serial wire inspector and long-distance quarter estimator.
+- `tools/lab_crt.html` + `tools/serve_crt.mjs` (local tooling only, localhost `127.0.0.1`): browser CRT runner executing unmodified `src/BAUDTRAIL.bas` on pinned `jsbasic` with Green P31 / Amber P3 / Paper P4 phosphor themes, 3 period fonts (Apple IIe 40-Col, TI Silent 700 Thermal, Bold Lab CRT), scanlines, procedural WebAudio modem SFX (DTMF, Bell 103, V.32/V.90 training burst, 480+620 Hz busy signal, static) and an offline Echo-II formant retro computer voice.
 
 ## DOS 3.3 data file schemas
 

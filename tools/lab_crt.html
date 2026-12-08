@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>baudtrail - Room 204 CRT Lab Player (Tooling)</title>
+<style>
+  :root {
+    --bg: #0c100c;
+    --panel: #141a14;
+    --border: #2a3d2a;
+    --fg: #3eec62;
+    --dim: #78a880;
+    --screen-bg: #071209;
+    --glow: rgba(62, 236, 98, 0.22);
+  }
+  body.theme-amber {
+    --bg: #130e08;
+    --panel: #1c150c;
+    --border: #4a3519;
+    --fg: #ffb636;
+    --dim: #b88b4a;
+    --screen-bg: #140c04;
+    --glow: rgba(255, 182, 54, 0.22);
+  }
+  body.theme-paper {
+    --bg: #121413;
+    --panel: #1a1d1b;
+    --border: #3d4440;
+    --fg: #d8e2dc;
+    --dim: #9aa69f;
+    --screen-bg: #0d100e;
+    --glow: rgba(216, 226, 220, 0.16);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 18px;
+    background: var(--bg);
+    color: var(--fg);
+    font-family: "Courier New", Courier, monospace;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-height: 100vh;
+  }
+  .bezel {
+    background: var(--panel);
+    border: 2px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 16px;
+    max-width: 720px;
+    width: 100%;
+    box-shadow: 0 0 28px var(--glow);
+  }
+  .topbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 10px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--border);
+    font-size: 13px;
+  }
+  .brand { font-weight: bold; letter-spacing: 2px; }
+  .controls { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  select, button {
+    background: var(--screen-bg);
+    color: var(--fg);
+    border: 1px solid var(--border);
+    padding: 4px 8px;
+    font-family: inherit;
+    font-size: 12px;
+    cursor: pointer;
+    border-radius: 4px;
+  }
+  button:hover, select:hover { border-color: var(--fg); }
+  .crt-wrap {
+    position: relative;
+    background: var(--screen-bg);
+    border: 3px solid var(--border);
+    border-radius: 6px;
+    padding: 10px;
+    display: flex;
+    justify-content: center;
+  }
+  canvas {
+    width: 100%;
+    max-width: 640px;
+    height: auto;
+    image-rendering: pixelated;
+    display: block;
+  }
+  .input-row {
+    display: flex;
+    gap: 8px;
+    margin-top: 10px;
+  }
+  #cmdInput {
+    flex: 1;
+    background: var(--screen-bg);
+    color: var(--fg);
+    border: 1px solid var(--border);
+    padding: 8px 10px;
+    font-family: inherit;
+    font-size: 15px;
+    outline: none;
+  }
+  #cmdInput:focus { border-color: var(--fg); }
+  .footer {
+    margin-top: 10px;
+    font-size: 11px;
+    color: var(--dim);
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+</style>
+</head>
+<body class="theme-green">
+  <div class="bezel">
+    <div class="topbar">
+      <div class="brand">ROOM 204 // APPLE IIE LAB CRT</div>
+      <div class="controls">
+        <select id="progSel" aria-label="Program">
+          <option value="BAUDTRAIL.bas">RUN BAUDTRAIL</option>
+          <option value="LABCALC.bas">RUN LABCALC</option>
+        </select>
+        <select id="themeSel" aria-label="Phosphor">
+          <option value="green">Phosphor: Green P31</option>
+          <option value="amber">Phosphor: Amber P3</option>
+          <option value="paper">Phosphor: Paper P4</option>
+        </select>
+        <select id="fontSel" aria-label="Font">
+          <option value="iie">Font: Apple IIe 40-Col</option>
+          <option value="silent700">Font: Silent 700 Thermal</option>
+          <option value="boldcrt">Font: Bold Lab CRT</option>
+        </select>
+        <button id="scanBtn" type="button">Scanlines: ON</button>
+        <button id="sfxBtn" type="button">Modem SFX: ON</button>
+        <button id="voiceBtn" type="button">Retro Voice: ECHO-II</button>
+        <button id="resetBtn" type="button">Reboot</button>
+      </div>
+    </div>
+
+    <div class="crt-wrap">
+      <canvas id="crt" width="560" height="384"></canvas>
+    </div>
+
+    <form class="input-row" id="inputForm" autocomplete="off">
+      <input id="cmdInput" type="text" placeholder="Type command or press Enter..." autofocus>
+      <button type="submit">RETURN</button>
+    </form>
+
+    <div class="footer">
+      <span id="status">Loading Applesoft BASIC...</span>
+      <span>100% local tooling (jsbasic, no Apple ROMs, no network telemetry)</span>
+    </div>
+  </div>
+
+<script src="/jsbasic/basic.js"></script>
+<script src="/jsbasic/dos.js"></script>
+<script>
+(() => {
+  // Original 5x7 uppercase/ASCII glyphs rendered across 3 selectable period styles
+  const GLYPHS = {
+    " ": [0,0,0,0,0,0,0], "!": [4,4,4,4,4,0,4], '"': [10,10,0,0,0,0,0],
+    "#": [10,31,10,10,31,10,0], "$": [4,15,20,14,5,30,4], "%": [24,25,2,4,8,19,3],
+    "&": [12,18,20,8,21,18,13], "'": [4,4,0,0,0,0,0], "(": [2,4,8,8,8,4,2],
+    ")": [8,4,2,2,2,4,8], "*": [0,4,21,14,21,4,0], "+": [0,4,4,31,4,4,0],
+    ",": [0,0,0,0,4,4,8], "-": [0,0,0,31,0,0,0], ".": [0,0,0,0,0,12,12],
+    "/": [1,1,2,4,8,16,16], "0": [14,17,19,21,25,17,14], "1": [4,12,4,4,4,4,14],
+    "2": [14,17,1,6,8,16,31], "3": [31,2,4,2,1,17,14], "4": [2,6,10,18,31,2,2],
+    "5": [31,16,30,1,1,17,14], "6": [6,8,16,30,17,17,14], "7": [31,1,2,4,8,8,8],
+    "8": [14,17,17,14,17,17,14], "9": [14,17,17,15,1,2,12], ":": [0,12,12,0,12,12,0],
+    ";": [0,12,12,0,4,4,8], "<": [2,4,8,16,8,4,2], "=": [0,0,31,0,31,0,0],
+    ">": [8,4,2,1,2,4,8], "?": [14,17,1,6,4,0,4], "@": [14,17,23,21,23,16,14],
+    "A": [14,17,17,31,17,17,17], "B": [30,17,17,30,17,17,30], "C": [14,17,16,16,16,17,14],
+    "D": [28,18,17,17,17,18,28], "E": [31,16,16,30,16,16,31], "F": [31,16,16,30,16,16,16],
+    "G": [14,17,16,23,17,17,15], "H": [17,17,17,31,17,17,17], "I": [14,4,4,4,4,4,14],
+    "J": [7,2,2,2,2,18,12], "K": [17,18,20,24,20,18,17], "L": [16,16,16,16,16,16,31],
+    "M": [17,27,21,21,17,17,17], "N": [17,25,21,19,17,17,17], "O": [14,17,17,17,17,17,14],
+    "P": [30,17,17,30,16,16,16], "Q": [14,17,17,17,21,18,13], "R": [30,17,17,30,20,18,17],
+    "S": [15,16,16,14,1,1,30], "T": [31,4,4,4,4,4,4], "U": [17,17,17,17,17,17,14],
+    "V": [17,17,17,17,17,10,4], "W": [17,17,17,21,21,27,17], "X": [17,17,10,4,10,17,17],
+    "Y": [17,17,10,4,4,4,4], "Z": [31,1,2,4,8,16,31], "[": [14,8,8,8,8,8,14],
+    "\\": [16,16,8,4,2,1,1], "]": [14,2,2,2,2,2,14], "^": [4,10,17,0,0,0,0],
+    "_": [0,0,0,0,0,0,31]
+  };
+
+  const PALETTES = {
+    green: { bg: "#071209", fg: "#3eec62", lores: { 0:"#071209", 4:"#14682a", 5:"#269842", 10:"#269842", 12:"#44f268", 13:"#c0e474", 15:"#d7ffde" } },
+    amber: { bg: "#140c04", fg: "#ffb636", lores: { 0:"#140c04", 4:"#6e4410", 5:"#a86c1a", 10:"#a86c1a", 12:"#ffb636", 13:"#ffe080", 15:"#fff2c4" } },
+    paper: { bg: "#0d100e", fg: "#d8e2dc", lores: { 0:"#0d100e", 4:"#495750", 5:"#7c8c84", 10:"#7c8c84", 12:"#c5d4cc", 13:"#eef4f0", 15:"#ffffff" } }
+  };
+
+  // --- Period-Accurate Procedural WebAudio Modem SFX & Retro Voice ---
+  let audioCtx = null;
+  let sfxEnabled = true;
+  let voiceMode = "echo"; // "echo" | "webspeech" | "off"
+  let scanlines = true;
+  let themeName = "green";
+  let fontName = "iie";
+
+  function ensureAudio() {
+    if (!audioCtx && (window.AudioContext || window.webkitAudioContext)) {
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    }
+    if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+    return audioCtx;
+  }
+
+  function playTone(freq, start, dur, vol = 0.08, type = "sine") {
+    const ctx = ensureAudio();
+    if (!ctx) return;
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, start);
+    g.gain.setValueAtTime(vol, start);
+    g.gain.exponentialRampToValueAtTime(0.001, start + dur);
+    osc.connect(g);
+    g.connect(ctx.destination);
+    osc.start(start);
+    osc.stop(start + dur);
+  }
+
+  function playNoiseBurst(start, dur, vol = 0.08, centerHz = 1800) {
+    const ctx = ensureAudio();
+    if (!ctx) return;
+    const len = Math.max(1, Math.floor(ctx.sampleRate * dur));
+    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < len; i += 1) data[i] = Math.random() * 2 - 1;
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    const flt = ctx.createBiquadFilter();
+    flt.type = "bandpass";
+    flt.frequency.setValueAtTime(centerHz, start);
+    flt.Q.setValueAtTime(1.5, start);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(vol, start);
+    g.gain.exponentialRampToValueAtTime(0.001, start + dur);
+    src.connect(flt); flt.connect(g); g.connect(ctx.destination);
+    src.start(start);
+  }
+
+  const SFX = {
+    dtmf() {
+      if (!sfxEnabled) return;
+      const ctx = ensureAudio(); if (!ctx) return;
+      const t = ctx.currentTime;
+      const pairs = [[697,1209],[770,1336],[852,1477],[697,1477],[941,1336]];
+      pairs.forEach(([a,b], i) => {
+        playTone(a, t + i * 0.075, 0.055, 0.05);
+        playTone(b, t + i * 0.075, 0.055, 0.05);
+      });
+    },
+    handshake(baud) {
+      if (!sfxEnabled) return;
+      const ctx = ensureAudio(); if (!ctx) return;
+      const t = ctx.currentTime;
+      // Bell 103 answer tone (2225 Hz) + FSK carrier warble
+      playTone(2225, t, 0.22, 0.06, "sine");
+      playTone(1070, t + 0.24, 0.10, 0.05, "square");
+      playTone(1270, t + 0.34, 0.10, 0.05, "square");
+      if (baud >= 9600) {
+        // V.32/V.34/V.90 training hiss + dual-tone phase shifts
+        playNoiseBurst(t + 0.44, 0.32, 0.09, 1750);
+        playTone(1800, t + 0.46, 0.22, 0.05, "sawtooth");
+        playTone(2400, t + 0.56, 0.18, 0.04, "sine");
+      }
+    },
+    busy() {
+      if (!sfxEnabled) return;
+      const ctx = ensureAudio(); if (!ctx) return;
+      const t = ctx.currentTime;
+      for (let i = 0; i < 2; i += 1) {
+        playTone(480, t + i * 0.45, 0.26, 0.06);
+        playTone(620, t + i * 0.45, 0.26, 0.06);
+      }
+    },
+    staticHit() {
+      if (!sfxEnabled) return;
+      const ctx = ensureAudio(); if (!ctx) return;
+      playNoiseBurst(ctx.currentTime, 0.18, 0.11, 2200);
+    },
+    chime() {
+      if (!sfxEnabled) return;
+      const ctx = ensureAudio(); if (!ctx) return;
+      const t = ctx.currentTime;
+      [523, 659, 784, 1046].forEach((f, i) => playTone(f, t + i * 0.08, 0.10, 0.06, "square"));
+    },
+    diskClick() {
+      if (!sfxEnabled) return;
+      const ctx = ensureAudio(); if (!ctx) return;
+      playNoiseBurst(ctx.currentTime, 0.025, 0.04, 650);
+    }
+  };
+
+  function speakRetroVoice(phrase) {
+    if (voiceMode === "off") return;
+    const clean = phrase.replace(/-/g, "").trim();
+    if (!clean) return;
+    if (voiceMode === "webspeech" && "speechSynthesis" in window) {
+      const u = new SpeechSynthesisUtterance(clean.toLowerCase());
+      u.pitch = 0.52;
+      u.rate = 0.86;
+      u.volume = 0.85;
+      window.speechSynthesis.cancel();
+      window.speechSynthesis.speak(u);
+      return;
+    }
+    // Procedural Echo-II / SAM-style formant buzz synthesizer (100% offline WebAudio)
+    const ctx = ensureAudio();
+    if (!ctx) return;
+    const syllables = phrase.split(/[\s-]+/).filter(Boolean).slice(0, 8);
+    let t = ctx.currentTime + 0.02;
+    syllables.forEach((syl, idx) => {
+      const dur = Math.min(0.16, 0.065 + syl.length * 0.015);
+      const osc = ctx.createOscillator();
+      osc.type = "sawtooth";
+      const basePitch = 112 + (idx % 3 === 1 ? 14 : 0) - (idx === syllables.length - 1 ? 16 : 0);
+      osc.frequency.setValueAtTime(basePitch, t);
+      const f1 = ctx.createBiquadFilter();
+      f1.type = "bandpass";
+      const vChar = (syl.match(/[AEIOU]/i) || ["A"])[0].toUpperCase();
+      const formants = { A: [730, 1090], E: [530, 1840], I: [270, 2290], O: [570, 840], U: [300, 870] }[vChar] || [600, 1400];
+      f1.frequency.setValueAtTime(formants[0], t); f1.Q.setValueAtTime(4.5, t);
+      const f2 = ctx.createBiquadFilter();
+      f2.type = "bandpass";
+      f2.frequency.setValueAtTime(formants[1], t); f2.Q.setValueAtTime(5.5, t);
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.08, t);
+      g.gain.exponentialRampToValueAtTime(0.002, t + dur);
+      osc.connect(f1); osc.connect(f2);
+      f1.connect(g); f2.connect(g);
+      g.connect(ctx.destination);
+      osc.start(t); osc.stop(t + dur);
+      t += dur + 0.032;
+    });
+  }
+
+  // --- 40x24 Text + 40x40 Lo-Res Canvas Renderer ---
+  const canvas = document.getElementById("crt");
+  const ctx2d = canvas.getContext("2d");
+  const chars = new Array(40 * 24).fill(" ");
+  const styles = new Array(40 * 24).fill(0);
+  const loresPixels = new Uint8Array(40 * 48);
+  let curStyle = 0, cx = 0, cy = 0, loresColor = 0;
+  const dispState = { graphics: false, full: false, page1: true, lores: true };
+  let lineBuf = "";
+  let pendingReadLine = null;
+  let pendingReadChar = null;
+  let runningProgram = null;
+  let dosObj = null;
+
+  function renderCRT() {
+    const pal = PALETTES[themeName];
+    ctx2d.fillStyle = pal.bg;
+    ctx2d.fillRect(0, 0, 560, 384);
+
+    if (dispState.graphics && dispState.lores) {
+      for (let ly = 0; ly < 40; ly += 1) {
+        for (let lx = 0; lx < 40; lx += 1) {
+          const ci = loresPixels[ly * 40 + lx];
+          ctx2d.fillStyle = pal.lores[ci] || pal.fg;
+          ctx2d.fillRect(lx * 14, ly * 8, 14, 8);
+        }
+      }
+    }
+
+    const startRow = (dispState.graphics && dispState.lores) ? 20 : 0;
+    for (let row = startRow; row < 24; row += 1) {
+      for (let col = 0; col < 40; col += 1) {
+        const ch = (chars[row * 40 + col] || " ").toUpperCase();
+        const inv = styles[row * 40 + col] === 1;
+        const x0 = col * 14, y0 = row * 16;
+        ctx2d.fillStyle = inv ? pal.fg : pal.bg;
+        ctx2d.fillRect(x0, y0, 14, 16);
+        const glyph = GLYPHS[ch] || GLYPHS[" "];
+        ctx2d.fillStyle = inv ? pal.bg : pal.fg;
+        for (let gy = 0; gy < 7; gy += 1) {
+          const bits = glyph[gy];
+          for (let gx = 0; gx < 5; gx += 1) {
+            if (bits & (1 << (4 - gx))) {
+              if (fontName === "silent700") {
+                ctx2d.fillRect(x0 + 2 + gx * 2, y0 + 2 + gy * 2, 1.5, 1.5);
+              } else if (fontName === "boldcrt") {
+                ctx2d.fillRect(x0 + 1 + gx * 2, y0 + 2 + gy * 2, 3, 2);
+              } else {
+                ctx2d.fillRect(x0 + 2 + gx * 2, y0 + 2 + gy * 2, 2, 2);
+              }
+            }
+          }
+        }
+      }
+    }
+
+    if (scanlines) {
+      ctx2d.fillStyle = "rgba(0,0,0,0.18)";
+      for (let y = 1; y < 384; y += 2) ctx2d.fillRect(0, y, 560, 1);
+    }
+  }
+
+  function handleAudioCue(line) {
+    if (line.startsWith("ATDT ")) SFX.dtmf();
+    else if (line.startsWith("CONNECT ")) SFX.handshake(parseInt(line.slice(8), 10) || 300);
+    else if (line.includes("BUSY...")) SFX.busy();
+    else if (line.includes("STATIC!")) SFX.staticHit();
+    else if (line.includes("[SECRET FOUND!]") || line.includes("CARRIER COMPLETE")) SFX.chime();
+    else if (line.startsWith("[VOICE] ")) speakRetroVoice(line.slice(8));
+  }
+
+  const tty = {
+    TEXT_STYLE_NORMAL: 0, TEXT_STYLE_INVERSE: 1, TEXT_STYLE_FLASH: 2,
+    autoScroll: true,
+    textWindow: { left: 0, width: 40, top: 0, height: 24 },
+    reset() { tty.clearScreen(); },
+    clearScreen() {
+      const tw = tty.textWindow;
+      const bottom = Math.min(24, tw.top + tw.height);
+      for (let r = tw.top; r < bottom; r += 1) {
+        for (let c = tw.left; c < Math.min(40, tw.left + tw.width); c += 1) {
+          chars[r * 40 + c] = " "; styles[r * 40 + c] = 0;
+        }
+      }
+      cx = tw.left; cy = tw.top;
+      renderCRT();
+    },
+    scrollScreen() {
+      const tw = tty.textWindow;
+      const bottom = Math.min(24, tw.top + tw.height);
+      for (let r = tw.top; r < bottom - 1; r += 1) {
+        for (let c = tw.left; c < Math.min(40, tw.left + tw.width); c += 1) {
+          chars[r * 40 + c] = chars[(r + 1) * 40 + c];
+          styles[r * 40 + c] = styles[(r + 1) * 40 + c];
+        }
+      }
+      for (let c = tw.left; c < Math.min(40, tw.left + tw.width); c += 1) {
+        chars[(bottom - 1) * 40 + c] = " "; styles[(bottom - 1) * 40 + c] = 0;
+      }
+    },
+    clearEOL() {}, clearEOS() {}, setFirmwareActive() {},
+    isFirmwareActive() { return false; }, isAltCharset() { return false; },
+    setTextStyle(s) { curStyle = s; },
+    cursorDown() { tty.writeChar("\r"); }, cursorLeft() { cx = Math.max(0, cx - 1); },
+    cursorUp() { cy = Math.max(0, cy - 1); }, cursorRight() { cx = Math.min(39, cx + 1); },
+    writeChar(c) {
+      const tw = tty.textWindow;
+      if (c === "\r") {
+        handleAudioCue(lineBuf.trim());
+        lineBuf = "";
+        cx = tw.left; cy += 1;
+        const bottom = Math.min(24, tw.top + tw.height);
+        if (cy >= bottom) { tty.scrollScreen(); cy = bottom - 1; }
+        return;
+      }
+      if (c.charCodeAt(0) === 7) return;
+      lineBuf += c;
+      if (cy >= 0 && cy < 24 && cx >= 0 && cx < 40) {
+        chars[cy * 40 + cx] = c; styles[cy * 40 + cx] = curStyle;
+      }
+      cx += 1;
+      if (cx >= Math.min(40, tw.left + tw.width)) tty.writeChar("\r");
+    },
+    writeString(s) { for (let i = 0; i < s.length; i += 1) tty.writeChar(s.charAt(i)); },
+    getScreenSize() { return { width: 40, height: 24 }; },
+    getCursorPosition() { return { x: cx, y: cy }; },
+    setCursorPosition(x, y) { if (x !== undefined) cx = x; if (y !== undefined) cy = y; },
+    showCursor() {}, hideCursor() {}, splitScreen() {},
+    getButtonState() { return 0; }, focus() {},
+    getKeyboardRegister() { return 0; }, clearKeyboardStrobe() { return 0; },
+    readLine(cb, prompt) {
+      if (prompt) tty.writeString(prompt);
+      renderCRT();
+      pendingReadLine = cb;
+      document.getElementById("cmdInput").focus();
+    },
+    readChar(cb) { renderCRT(); pendingReadChar = cb; }
+  };
+
+  const lores = {
+    clear() { loresPixels.fill(0); },
+    setColor(c) { loresColor = Math.floor(c) & 15; },
+    plot(x, y) { if (x >= 0 && x < 40 && y >= 0 && y < 48) loresPixels[y * 40 + x] = loresColor; },
+    hlin(x1, x2, y) { for (let x = Math.min(x1, x2); x <= Math.max(x1, x2); x += 1) lores.plot(x, y); },
+    vlin(y1, y2, x) { for (let y = Math.min(y1, y2); y <= Math.max(y1, y2); y += 1) lores.plot(x, y); },
+    show() {}, getPixel(x, y) { return loresPixels[y * 40 + x] || 0; },
+    getScreenSize() { return { width: 40, height: 48 }; }
+  };
+  const hires = { clear() {}, setColor() {}, plot() {}, line() {}, show() {}, getPixel() { return 0; }, getScreenSize() { return { width: 280, height: 192 }; } };
+  const display = {
+    hires_plotting_page: 1,
+    setState(...args) { for (let i = 0; i < args.length; i += 2) dispState[args[i]] = args[i + 1]; renderCRT(); },
+    getState() { return { ...dispState }; }
+  };
+
+  async function preloadDataFiles() {
+    for (const f of ["NODES.TXT", "CARDS.TXT", "EVENTS.TXT", "STORY.TXT", "SECRETS.TXT"]) {
+      const resp = await fetch("/src/" + f);
+      if (resp.ok) {
+        const text = (await resp.text()).replace(/\r\n/g, "\r").replace(/\n/g, "\r");
+        window.localStorage.setItem("vfs/" + f, encodeURIComponent(text));
+      }
+    }
+  }
+
+  let runToken = 0;
+  async function bootProgram(progName) {
+    runToken += 1;
+    const myToken = runToken;
+    pendingReadLine = null; pendingReadChar = null;
+    document.getElementById("status").textContent = "Loading " + progName + "...";
+    await preloadDataFiles();
+    const resp = await fetch("/src/" + progName);
+    const src = await resp.text();
+    if (!dosObj) dosObj = new DOS(tty);
+    dosObj.reset();
+    chars.fill(" "); styles.fill(0); loresPixels.fill(0);
+    dispState.graphics = false;
+    tty.textWindow = { left: 0, width: 40, top: 0, height: 24 };
+    cx = 0; cy = 0; lineBuf = "";
+    SFX.diskClick();
+    runningProgram = basic.compile(src);
+    runningProgram.init({ tty, hires, hires2: hires, lores, display, paddle: () => 0 });
+    document.getElementById("status").textContent = "Running " + progName + " (100% Applesoft)";
+
+    function driver() {
+      if (myToken !== runToken) return;
+      let st = basic.STATE_RUNNING;
+      let n = 120;
+      while (st === basic.STATE_RUNNING && n > 0) {
+        try { st = runningProgram.step(driver); }
+        catch (err) {
+          document.getElementById("status").textContent = "Error: " + (err.message || err);
+          renderCRT();
+          return;
+        }
+        n -= 1;
+      }
+      renderCRT();
+      if (st === basic.STATE_RUNNING) setTimeout(driver, 4);
+      else if (st === basic.STATE_STOPPED) document.getElementById("status").textContent = "Program ended. Click Reboot to restart.";
+    }
+    setTimeout(driver, 0);
+  }
+
+  document.getElementById("inputForm").addEventListener("submit", (e) => {
+    e.preventDefault();
+    ensureAudio();
+    const inp = document.getElementById("cmdInput");
+    const val = inp.value;
+    inp.value = "";
+    if (pendingReadLine) {
+      const cb = pendingReadLine;
+      pendingReadLine = null;
+      tty.writeString(val + "\r");
+      renderCRT();
+      setTimeout(() => cb(val), 0);
+    } else if (pendingReadChar) {
+      const cb = pendingReadChar;
+      pendingReadChar = null;
+      setTimeout(() => cb(val.charAt(0) || "\r"), 0);
+    }
+  });
+
+  document.getElementById("themeSel").addEventListener("change", (e) => {
+    themeName = e.target.value;
+    document.body.className = "theme-" + themeName;
+    renderCRT();
+  });
+  document.getElementById("fontSel").addEventListener("change", (e) => { fontName = e.target.value; renderCRT(); });
+  document.getElementById("scanBtn").addEventListener("click", (e) => {
+    scanlines = !scanlines;
+    e.target.textContent = "Scanlines: " + (scanlines ? "ON" : "OFF");
+    renderCRT();
+  });
+  document.getElementById("sfxBtn").addEventListener("click", (e) => {
+    sfxEnabled = !sfxEnabled;
+    e.target.textContent = "Modem SFX: " + (sfxEnabled ? "ON" : "OFF");
+  });
+  document.getElementById("voiceBtn").addEventListener("click", (e) => {
+    voiceMode = voiceMode === "echo" ? "webspeech" : voiceMode === "webspeech" ? "off" : "echo";
+    e.target.textContent = "Retro Voice: " + (voiceMode === "echo" ? "ECHO-II" : voiceMode === "webspeech" ? "SPEECH" : "OFF");
+  });
+  document.getElementById("progSel").addEventListener("change", (e) => bootProgram(e.target.value));
+  document.getElementById("resetBtn").addEventListener("click", () => bootProgram(document.getElementById("progSel").value));
+
+  bootProgram("BAUDTRAIL.bas");
+})();
+</script>
+</body>
+</html>

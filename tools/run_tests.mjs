@@ -25,7 +25,7 @@ function assert(cond, msg) {
 
 function makeTempDiskDir() {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "baudtrail-vfs-"));
-  for (const fname of ["NODES.TXT", "CARDS.TXT", "EVENTS.TXT", "STORY.TXT"]) {
+  for (const fname of ["NODES.TXT", "CARDS.TXT", "EVENTS.TXT", "STORY.TXT", "SECRETS.TXT"]) {
     fs.copyFileSync(path.join(SRC_DIR, fname), path.join(dir, fname));
   }
   return dir;
@@ -241,16 +241,22 @@ console.log("\n=== E2E #2: Full 5-Leg Strategic Victory ===");
     let hubVisits = 0;
     let shopQueue = ["1", "0", "2", "4", "0", "5", "0", "7", "0"];
     let benchStep = 0;
-    const benchCmds = ["HELP", "AT", "ATI", "AT*70", "ATDT", "ATDT 555-0178", "CALC", "2000", "ATH", "EXIT"];
+    const benchCmds = [
+      "HELP", "AT", "ATI", "AT*70", "ATDT", "ATDT 555-0178",
+      "SETEC ASTRONOMY", "PASSPORT", "HACK THE PLANET", "JOSHUA", "2600",
+      "CALC", "2000", "ATH", "EXIT"
+    ];
     const res = await playScripted(vfsDir, (prompt, out) => {
       if (prompt.includes("PRESS RETURN")) return "";
       if (prompt.includes("SELECT (1-7")) {
         menuVisits += 1;
-        if (menuVisits === 1) return "H"; // Open Lore & Strategy Card!
-        if (menuVisits === 2) return "1"; // New run
-        if (menuVisits === 3) return "3"; // Check 2-page Codex!
-        if (menuVisits === 4) return "4"; // Check Badges & Hall!
-        if (menuVisits === 5) return "5"; // Test AT Command Bench!
+        if (menuVisits === 1) return "6"; // Audio -> SFX
+        if (menuVisits === 2) return "6"; // Audio -> SFX + RETRO VOICE CUES!
+        if (menuVisits === 3) return "H"; // Open Lore & Strategy Card!
+        if (menuVisits === 4) return "1"; // New run (with SFX + VOICE active!)
+        if (menuVisits === 5) return "3"; // Check 2-page Codex!
+        if (menuVisits === 6) return "4"; // Check Badges & Hall!
+        if (menuVisits === 7) return "5"; // Test AT Command Bench & Easter Eggs!
         return "7"; // Quit
       }
       if (prompt.includes("MODEM>") || prompt.includes("FILE SIZE")) {
@@ -280,6 +286,9 @@ console.log("\n=== E2E #2: Full 5-Leg Strategic Victory ===");
     });
 
     assert(res.ok, `Strategic 5-leg playthrough exited cleanly (${res.error || "ok"})`);
+    assert(res.output.includes("AUDIO: SFX + RETRO VOICE CUES"), "Cycled audio to SFX + Retro Voice Cues");
+    assert(res.output.includes("[VOICE] CAR-RI-ER DE-TECT-ED"), "Emitted retro voice cue on modem connect");
+    assert(res.output.includes("[VOICE] CAR-RI-ER COM-PLETE"), "Emitted retro voice cue on victory");
     assert(res.output.includes("ROOM 204 LORE & QUICK STRATEGY CARD"), "Opened Main Menu Lore & Strategy Card");
     assert(res.output.includes("CH 1 - DESK 3 NOTEBOOK (1978 FICTION)"), "Displayed Room 204 story chapter from STORY.TXT");
     assert(res.output.includes("SYSOP TACTICAL CARD - SEED 1978"), "Opened inline ? Sysop Tactical Card on route screen");
@@ -297,6 +306,11 @@ console.log("\n=== E2E #2: Full 5-Leg Strategic Victory ===");
     assert(res.output.includes("*70 CALL WAITING DISABLED"), "AT Command Bench handled AT*70");
     assert(res.output.includes("NO DIALTONE (USE ATDT 555-0178)"), "AT Command Bench safely handled bare ATDT");
     assert(res.output.includes("CONNECT 300 (SIMULATED - NO LINE)"), "AT Command Bench responded to ATDT");
+    assert(res.output.includes("TOO MANY SECRETS!"), "AT Bench unlocked Sneakers Easter Egg (SETEC ASTRONOMY)");
+    assert(res.output.includes("MY VOICE IS MY PASSPORT."), "AT Bench unlocked Sneakers voice Easter Egg (PASSPORT)");
+    assert(res.output.includes("HACK THE PLANET!"), "AT Bench unlocked Hackers Easter Egg (HACK THE PLANET)");
+    assert(res.output.includes("GREETINGS PROFESSOR."), "AT Bench unlocked WarGames Easter Egg (JOSHUA)");
+    assert(res.output.includes("2600 HZ TONE?"), "AT Bench unlocked 2600 Hz Easter Egg");
     assert(res.output.includes("66.7 SEC"), "AT Command Bench 8N1 speed calculator computed 2000 chars at 300 baud");
     assert(fs.existsSync(path.join(vfsDir, "LOG.TXT")), "Persisted LOG.TXT to virtual DOS 3.3 disk");
     const overlongLines = res.output
@@ -393,13 +407,44 @@ console.log("\n=== E2E #4: Standalone LABCALC Disk Utility ===");
 }
 
 // --- 6. Security Test: VFS Path Traversal Rejection in run_bas.mjs ---
-console.log("\n=== Security Test: VFS Path Traversal Guard ===");
+console.log("\n=== Security Test: VFS Path Traversal & CRT Server Allow-List ===");
 {
   const vfsDir = makeTempDiskDir();
   try {
     const evilBas = '10 D$ = CHR$(4)\n20 PRINT D$;"OPEN ../README.md"\n30 END\n';
     const res = await runBas({ sourceText: evilBas, vfsDir, writeThrough: true });
     assert(!res.ok && String(res.error || "").includes("unsafe DOS 3.3 filename"), "VFS blocked path traversal attempt (../README.md)");
+  } finally {
+    fs.rmSync(vfsDir, { recursive: true, force: true });
+  }
+  const crtHtml = fs.readFileSync(path.join(REPO_ROOT, "tools", "lab_crt.html"), "utf8");
+  assert(!/https?:\/\//i.test(crtHtml), "lab_crt.html makes zero external network/CDN references");
+  const crtSrv = fs.readFileSync(path.join(REPO_ROOT, "tools", "serve_crt.mjs"), "utf8");
+  assert(crtSrv.includes("127.0.0.1") && crtSrv.includes("ALLOWED_SRC"), "serve_crt.mjs binds localhost-only with strict file allow-list");
+}
+
+// --- 7. Secret Seed 1992 & Audio PRNG Invariance Test ---
+console.log("\n=== E2E #5: Secret Chalkboard Seed 1992 ===");
+{
+  const vfsDir = makeTempDiskDir();
+  try {
+    let m = 0;
+    const res = await playScripted(vfsDir, (prompt) => {
+      if (prompt.includes("PRESS RETURN")) return "";
+      if (prompt.includes("SELECT (1-7")) { m += 1; return m === 1 ? "6" : m === 2 ? "6" : m === 3 ? "1" : "7"; }
+      if (prompt.includes("SEED:")) return "1992";
+      if (prompt.includes("ROLE")) return "1";
+      if (prompt.includes("MODE")) return "3";
+      if (prompt.includes("CHOOSE ROUTE")) return "2";
+      if (prompt.includes("ACTION (1/2)")) return "1";
+      if (prompt.includes("DECISION (1/2)")) return "1";
+      if (prompt.includes("HUB ACTION")) return "1";
+      if (prompt.includes("BUY ITEM")) return "0";
+      if (prompt.includes("CHOICE (C/S)")) return "S";
+      return "";
+    });
+    assert(res.ok && res.output.includes("SEED 1992 - TOO MANY SECRETS"), "Entering Chalkboard Seed 1992 triggered secret Room 204 whisper");
+    assert(res.output.includes("[VOICE] VER-I-FY ME"), "Seed 1992 emitted retro voice cue VER-I-FY ME");
   } finally {
     fs.rmSync(vfsDir, { recursive: true, force: true });
   }
