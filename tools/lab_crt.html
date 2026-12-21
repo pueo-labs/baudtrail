@@ -33,6 +33,7 @@
     --glow: rgba(216, 226, 220, 0.16);
   }
   * { box-sizing: border-box; }
+  .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: pre; }
   body {
     margin: 0;
     padding: 18px;
@@ -147,11 +148,12 @@
     </div>
 
     <div class="crt-wrap">
-      <canvas id="crt" width="560" height="384"></canvas>
+      <canvas id="crt" width="560" height="384" aria-hidden="true"></canvas>
+      <pre id="screenText" class="sr-only" role="log" aria-live="polite" aria-label="Game screen"></pre>
     </div>
 
     <form class="input-row" id="inputForm" autocomplete="off">
-      <input id="cmdInput" type="text" placeholder="Type command or press Enter..." autofocus>
+      <input id="cmdInput" type="text" aria-label="Your answer" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Type command or press Enter..." autofocus>
       <button type="submit">RETURN</button>
     </form>
 
@@ -477,6 +479,9 @@
     readLine(cb, prompt) {
       if (prompt) tty.writeString(prompt);
       renderCRT();
+      const rows = [];
+      for (let y = 0; y < 24; y += 1) rows.push(chars.slice(y * 40, y * 40 + 40).join("").trimEnd());
+      document.getElementById("screenText").textContent = rows.filter(Boolean).join("\n");
       pendingReadLine = cb;
       document.getElementById("cmdInput").focus();
     },
@@ -499,6 +504,16 @@
     getState() { return { ...dispState }; }
   };
 
+  // The one-file build carries its own copy of src/. The local server does not.
+  const bundled = document.getElementById("bundledFiles");
+  const files = bundled ? JSON.parse(bundled.textContent) : null;
+  async function sourceText(name) {
+    if (files) return files[name];
+    const resp = await fetch("/src/" + name);
+    if (!resp.ok) throw new Error("Cannot load " + name);
+    return resp.text();
+  }
+
   async function preloadDataFiles() {
     // jsbasic stores the text "null" when a missing file is opened and closed.
     // Real DOS 3.3 leaves an empty file, so drop those before the game reads them.
@@ -506,11 +521,8 @@
       if (window.localStorage.getItem("vfs/" + f) === "null") window.localStorage.removeItem("vfs/" + f);
     }
     for (const f of ["NODES.TXT", "CARDS.TXT", "EVENTS.TXT", "STORY.TXT", "SECRETS.TXT", "PAGES.TXT"]) {
-      const resp = await fetch("/src/" + f);
-      if (resp.ok) {
-        const text = (await resp.text()).replace(/\r\n/g, "\r").replace(/\n/g, "\r");
-        window.localStorage.setItem("vfs/" + f, encodeURIComponent(text));
-      }
+      const text = (await sourceText(f)).replace(/\r\n/g, "\r").replace(/\n/g, "\r");
+      window.localStorage.setItem("vfs/" + f, encodeURIComponent(text));
     }
   }
 
@@ -521,8 +533,7 @@
     pendingReadLine = null; pendingReadChar = null;
     document.getElementById("status").textContent = "Loading " + progName + "...";
     await preloadDataFiles();
-    const resp = await fetch("/src/" + progName);
-    const src = await resp.text();
+    const src = await sourceText(progName);
     if (!dosObj) dosObj = new DOS(tty);
     dosObj.reset();
     chars.fill(" "); styles.fill(0); loresPixels.fill(0);
