@@ -23,6 +23,8 @@ Players who have not seen the code, on a 40-column screen. Ask the questions wit
 4. After the `LABCALC` drill: "Why did the two copies end as they did?"
 5. Ask them to repeat the repair on a new run without help.
 
+For a class, use the matched question forms in [learning-check.md](learning-check.md) and log class totals only.
+
 ## Log
 
 | date | who or what | version | setup | result |

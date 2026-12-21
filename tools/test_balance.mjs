@@ -49,15 +49,30 @@ const HABITS = {
     }
   }
 };
+// The post-mortem ledger must add up, start where the leg started and end at the stated cause.
+const CAUSES = { "JAR OF QUARTERS": (e) => e[0] < 0, "LAB BELL RANG": (e) => e[1] < 0, "PATIENCE HIT ZERO": (e) => e[2] <= 0, "GARBLED PAST": (e) => e[3] <= 35 };
+const ledgers = { checked: 0, wrong: [] };
+function checkLedger(out, legStart, where) {
+  const shown = out.slice(out.indexOf(" WHERE LEG "));
+  const rows = [...shown.matchAll(/^([A-Z][A-Z ]{11})((?: +[+-]?\d+){4})$/gm)].map((m) => [m[1].trim(), m[2].trim().split(/ +/).map(Number)]);
+  const [start, end] = [rows[0]?.[1], rows.at(-1)?.[1]];
+  const sums = start?.map((x, i) => x + rows.slice(1, -1).reduce((t, r) => t + r[1][i], 0));
+  const cause = Object.keys(CAUSES).find((c) => out.includes(`CAUSE - `) && out.slice(out.lastIndexOf("CAUSE - ")).includes(c));
+  const right = rows.length >= 3 && rows[0][0] === "LEG START" && rows.at(-1)[0] === "LEG END"
+    && String(sums) === String(end) && String(start) === String(legStart) && CAUSES[cause]?.(end)
+    && (shown.match(/<- YOU/g) || []).length === 1;
+  ledgers.checked += 1;
+  if (!right) ledgers.wrong.push(`${where}: ${JSON.stringify(rows)} from ${legStart}, ${cause}`);
+}
 const wins = {};
 for (const [name, habit] of Object.entries(HABITS)) {
   wins[name] = 0;
   for (let k = 0; k < SEEDS; k += 1) {
     const dir = makeTempDiskDir();
-    let menus = 0; let shop = [];
+    let menus = 0; let shop = []; let legStart = null;
     const hud = (out) => {
-      const m = [...out.slice(-3000).matchAll(/LEG (\d)\/5[^\n]*\nQT:(-?\d+) MN:(-?\d+) PT:\d+ COPY:(\d+)/g)].pop();
-      return { leg: +m[1], qt: +m[2], mn: +m[3], copy: +m[4] };
+      const m = [...out.slice(-3000).matchAll(/LEG (\d)\/5[^\n]*\nQT:(-?\d+) MN:(-?\d+) PT:(\d+) COPY:(\d+)/g)].pop();
+      return { leg: +m[1], qt: +m[2], mn: +m[3], pt: +m[4], copy: +m[5] };
     };
     const res = await playScripted(dir, (p, out) => {
       if (p.includes("SELECT (1-7")) { menus += 1; return menus === 1 ? "1" : undefined; }
@@ -67,6 +82,7 @@ for (const [name, habit] of Object.entries(HABITS)) {
       if (p.includes("CHOOSE ROUTE")) {
         shop = [...(habit.shop || ["1", "2", "5", "4", "7", "6", "0"])];
         const h = hud(out);
+        legStart = [h.qt, h.mn, h.pt, h.copy];
         return habit.route(h.qt, h.mn, h.leg);
       }
       if (p.includes("(1/2)")) return "1";
@@ -76,12 +92,15 @@ for (const [name, habit] of Object.entries(HABITS)) {
       if (p.includes("(C/S)")) return "C";
       return "";
     });
+    if (/COPY:(10[1-9]|1[1-9]\d)%/.test(res.output)) assert(false, `${name}, seed ${1 + k * 331}: HUD shows more than 100% copy`);
     if (!res.ok) assert(false, `${name}, seed ${1 + k * 331}: ${res.error}`);
     if (res.output.includes("CARRIER COMPLETE - PACIFIC GATEWAY!")) wins[name] += 1;
+    else checkLedger(res.output, legStart, `${name}, seed ${1 + k * 331}`);
     fs.rmSync(dir, { recursive: true, force: true });
   }
 }
 console.log(`Wins in ${SEEDS} seeded games: ${Object.entries(wins).map(([n, w]) => `${n} ${w}`).join(", ")}`);
+assert(ledgers.checked > SEEDS && ledgers.wrong.length === 0, `The ledger adds up in all ${ledgers.checked} lost games ${ledgers.wrong.slice(0, 3).join(" | ")}`);
 assert(wins["brute force"] === 0, "Brute force never finishes");
 assert(wins["adapts to budget"] >= SEEDS * 0.8, "Adapting to the budget finishes at least 80% of games");
 assert(wins["adapts to budget"] >= Math.max(wins["always relay"], wins["always careful"]) + 3, "Adapting clearly beats repeating one route");
