@@ -6,7 +6,8 @@ Small waves, each with a runnable exit criterion. All waves follow the language 
 1. `tools/AUDIT.bas` (written in Applesoft) run on the pinned host interpreter (`jsbasic` commit `bff32795f65d19527b8d96f60e22734d119262dd`).
 2. Applesoft logic, save/load, card and end-to-end tests in `test/` run on pinned `jsbasic`.
 3. History-citation and formatting checks verifying every card in `src/CARDS.TXT` traces to `docs/history.md`.
-4. Tokenize, memory-budget and bit-for-bit deterministic disk-image verification with pinned AppleCommander 16.0 (`ac`).
+4. Hub decision tests and storage fault tests, including a power cut at every byte of a save or logbook write.
+5. Tokenize, memory-budget and bit-for-bit deterministic disk-image verification with pinned AppleCommander 16.0 (`ac`).
 
 Emulator and real-hardware playtests happen locally with the tester's own ROMs and machines and are recorded in `docs/playtests.md`.
 
@@ -52,7 +53,18 @@ Emulator and real-hardware playtests happen locally with the tester's own ROMs a
 
 **Exit:** `baudtrail.dsk` builds cleanly and deterministically with AppleCommander 16.0, passes `AUDIT.bas`, passes all unit and E2E tests, and stays within the 24 KB tokenized memory budget.
 
-## Wave 5 (Stage 5): lab playtest and real Apple IIe run [NEXT]
+## Wave 5: recoverable saves and hub mechanics [DONE]
+
+- Two checksummed slots each for the saved run and the logbook, staged reads, and read-only opening of every older format ([issue 1](https://github.com/pueo-labs/baudtrail/issues/1)).
+- Hubs separate checking from repairing, show a bare HTTP/0.9 reply, and `LABCALC` adds an optional drill on a rejected block and a repeated block ([issue 2](https://github.com/pueo-labs/baudtrail/issues/2)).
+- `AUDIT` rejects code after `ONERR GOTO`, which Applesoft never runs.
+
+**Exit:** no cut point in a save or logbook write loads a blended record on the host interpreter; check, resend and keep differ only by the shown cost and repair.
+
+## Wave 6 (Stage 5): lab playtest and real Apple IIe run [NEXT]
+
+Needs people and hardware, so it cannot be closed by CI. Protocol: [docs/playtests.md](docs/playtests.md).
+
 
 - Playtests with students or adults who have never seen the code; balance tuning for the "first run fails instructively, second run wins within a class period" goal.
 - Measure string garbage-collection pauses and record at least one full game on a real enhanced Apple IIe in `docs/playtests.md`.
@@ -61,6 +73,5 @@ Emulator and real-hardware playtests happen locally with the tester's own ROMs a
 
 ## Later
 
-- Optional hi-res title or era plates if memory and disk space allow.
-- Optional teacher guide for running chalkboard-seed competitions in a 40-minute class period.
+- Hi-res plates are ruled out for `BAUDTRAIL` itself: hi-res page 1 starts at `$2000`, inside the 24 KB program. A separate title program on the disk remains possible.
 - A bootable disk image only if the owner decides how to handle the operating system on it.

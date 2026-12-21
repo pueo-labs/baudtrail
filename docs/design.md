@@ -36,9 +36,9 @@ You are the student sysop of the Creekside High Computer Club. Your club has one
    - `V.32 9600` modem (H07): 9600 bit/s transfer speed (Leg 3+).
    - `V.42/42BIS` error control and compression (H08, H09): absorbs line noise automatically and compresses text transfer time (Leg 3+).
    - `V.34 28.8K` / `V.90 56K` modem (H12): peak dial-up speeds for the web era (Leg 4-5).
-9. **Save and resume (`SAVE.TXT`).** Save between legs if the real school bell rings; resume seamlessly from the title screen.
-10. **Persistent Lab Logbook (`LOG.TXT`), Codex and Merit Badges.** Saved to the DOS 3.3 floppy across runs:
-    - **Lab Card Codex:** browse all 12 sourced historical cards (`H01`-`H12`) unlocked across runs, complete with source citations and completion count.
+9. **Save and resume.** Save between legs if the real school bell rings; resume from the title screen. See [Save and logbook store](#save-and-logbook-store).
+10. **Persistent Lab Logbook, Codex and Merit Badges.** Saved to the DOS 3.3 floppy across runs:
+    - **Lab Card Codex:** browse all 16 sourced historical cards (`H01`-`H16`) unlocked across runs, complete with source citations and completion count.
     - **8 Sysop Merit Badges:**
       1. `FIRST POST-MORTEM` (learn from an instructive first failure)
       2. `CLEAN COPY` (finish with 100% newsletter integrity)
@@ -47,7 +47,7 @@ You are the student sysop of the Creekside High Computer Club. Your club has one
       5. `STATIC SURVIVOR` (survive 3 or more line hazards in one run)
       6. `PROTOCOL NERD` (equip XMODEM and V.42/42BIS in one run)
       7. `PEAK DIAL-UP` (reach V.90 56K in Leg 5)
-      8. `FULL ARCHIVE` (unlock all 12 historical lab cards)
+      8. `FULL ARCHIVE` (unlock all 16 historical lab cards)
     - **Hall of Sysops:** top 5 completed runs stored on disk with initials, seed, role, score and integrity.
 
 ## Five-leg progression
@@ -73,15 +73,18 @@ Numbered cleanly by functional blocks so a student typing `LIST 1000-1999` can r
 - `4000-4999`: Live baud-rate and packet transfer simulator (8N1 physics, static hits, NAK/resend vs accept, Clean Streak momentum bonus).
 - `5000-5599`: Era dilemma and hazard deck engine (`EVENTS.TXT`, 25 dilemmas, 5 per era).
 - `5600-5799`: Live era hub terminal sessions (CBBS, FidoNet, V.42 backbone, HTTP/0.9, V.90 ISP) with rival taunts and push-your-luck challenge (`[4]`).
+- `5800-5899`: Hub copy check, one-block resend or keep, and the HTTP/0.9 exchange. Checking is free and changes nothing. A resend comes from the Room 204 master disk, repairs one block (7%) and costs 1 minute with XMODEM or 2 minutes and 1 quarter without.
 - `6000-6999`: Hardware and protocol upgrade shop with inline perk hints plus emergency floppy swap.
 - `7000-7999`: Lab card display (`CARDS.TXT`, 16 cards `H01`-`H16`) and 2-page Lab Card Codex browser.
-- `8000-8999`: Save/resume (`SAVE.TXT` `BTSAVE3`), persistent Lab Logbook (`LOG.TXT` `BTLOG2`), Merit Badges and Hall of Sysops.
+- `1800-1830`: Help and post-mortem page printer (`PAGES.TXT`).
+- `8000-8899`: Two-slot save and logbook store (`BTSAVE4`, `BTLOG3`) and read-only support for older formats.
+- `8900-8999`: Merit Badges and Hall of Sysops viewer.
 - `9000-9799`: Instructive post-mortem, victory report card with letter grade (`S` to `D`), reactive `STORY.TXT` epilogues, garbled newsletter preview and clean exit.
 - `9790-9797`: Easter Egg lookup engine (`SECRETS.TXT`, 14 hidden phrases and secret Chalkboard Seeds with retro voice cues).
 - `9800-9992`: Interactive Hayes AT Command Bench (`AT`, `ATI`, `ATDT`, `AT*70`, `ATH`, `CALC`, `HELP` and secret phrases).
 
 Companion disk and local tooling:
-- `src/LABCALC.bas` (`RUN LABCALC`): standalone Applesoft telecom lab tool with an 8N1 baud table (including V.22bis 2400), XMODEM 128-byte packet planner, ASCII 8N1 LSB-first serial wire inspector and long-distance quarter estimator.
+- `src/LABCALC.bas` (`RUN LABCALC`): standalone Applesoft telecom lab tool with an 8N1 baud table (including V.22bis 2400), XMODEM 128-byte packet planner, ASCII 8N1 LSB-first serial wire inspector, long-distance quarter estimator and block repair drill. The drill shows the same terminal line for a rejected block and for a stored block whose ACK was lost, then compares blocks held and copy percent before and after.
 - `tools/lab_crt.html` + `tools/serve_crt.mjs` (local tooling only, localhost `127.0.0.1`): browser CRT runner executing unmodified `src/BAUDTRAIL.bas` on pinned `jsbasic` with Green P31 / Amber P3 / Paper P4 phosphor themes, 3 period fonts (Apple IIe 40-Col, TI Silent 700 Thermal, Bold Lab CRT), scanlines, procedural WebAudio modem SFX (DTMF, Bell 103, V.32/V.90 training burst, 480+620 Hz busy signal, static) and an offline Echo-II formant retro computer voice.
 
 ## DOS 3.3 data file schemas
@@ -89,7 +92,26 @@ Companion disk and local tooling:
 All files live in `src/` as plain ASCII text and are written to `baudtrail.dsk` with `ac -ptx`. Fields never contain unquoted commas or colons so DOS 3.3 `INPUT` reads them reliably without splitting:
 
 - `NODES.TXT`: `count` followed by 5 era records (era number, year, era title, hub name, direct quarters/mins/noise, relay quarters/mins/noise, careful quarters/mins/noise).
-- `CARDS.TXT`: `count` followed by 12 lab card records (card ID `H01`-`H12`, leg, year, title, 4 wrapped lines <= 38 chars, source citation line <= 38 chars).
-- `EVENTS.TXT`: `count` followed by 15 era dilemmas (3 per leg: leg, event title, 2 prompt lines, choice A label + deltas + outcome line, choice B label + deltas + outcome line, hazard tag).
-- `SAVE.TXT`: version tag + full serialized run state (seed, role, mode, leg, quarters, minutes, patience, integrity, modem tier, gear flags, hazards survived, score).
-- `LOG.TXT`: version tag + unlocked card bitmask (12 chars of `0`/`1`) + 8 badge flags + total runs + top 5 Hall of Sysops entries.
+- `CARDS.TXT`: `count` followed by 16 lab card records (card ID `H01`-`H16`, leg, year, title, 4 wrapped lines <= 38 chars, source citation line <= 38 chars).
+- `EVENTS.TXT`: `count` followed by 25 era dilemmas (5 per leg: leg, event title, 2 prompt lines, choice A label + deltas + outcome line, choice B label + deltas + outcome line, hazard tag).
+- `PAGES.TXT`: page count, then for each page a line count and its lines (the lore card and four post-mortem lessons).
+- `SAVE1.TXT`, `SAVE2.TXT`: `BTSAVE4`, generation, 19 whole numbers, checksum.
+- `LOG1.TXT`, `LOG2.TXT`: `BTLOG3`, generation, 23 whole numbers, checksum. Cards and badges are bit fields; Hall initials are packed three characters to a number.
+
+## Save and logbook store
+
+**Goal:** a write that stops partway must never cost the player the last complete record.
+
+1. **Write the older slot.** The newest good slot is not opened for writing. Each record is under 256 bytes, so its data fits one disk sector.
+2. **Overwrite in place.** Nothing is deleted first. Bytes left over from a longer old record sit after the checksum and are ignored.
+3. **Check before trusting.** After `CLOSE`, the slot is read back. Only then does it become the newest.
+4. **Stage, then commit.** Reads go into `V()`. Live variables change only after the header, field count, checksum and ranges all pass.
+5. **Say what happened.** The menu separates no save, a save that was cut short (prior copy used) and an unreadable or newer-version file. A cut-short slot is reused by the next save. If no good copy exists, or a file came from a newer version, the game asks before writing over it.
+
+The checksum is `CK = (CK * 31 + X + 1) mod 65537` over the generation and every field, starting from the store number. It finds damage; it is not a defense against deliberate edits.
+
+`SAVE.TXT` (`BTSAVE1` to `BTSAVE3`) and `LOG.TXT` (`BTLOG1`, `BTLOG2`) are still read when no new slot exists, and are never modified. They carry no checksum, so only field count and ranges are checked.
+
+**Error trapping without `CALL`.** Applesoft does not reset the stack when `ONERR` fires, so a handler that ends in `RETURN` can fail. The usual cure is `CALL -3288`, which the language rule bans. `RESUME` resets the stack too ([ROM listing, `$F318`](https://www.txbobsc.com/scsc/scdocumentor/F1D5.html)), but runs the failed statement again. The handler therefore makes that statement harmless first: it blanks the DOS command in `C$`, or points `INPUT` at `NODES.TXT`, and sets `XE`.
+
+**Limits.** DOS 3.3 also updates shared catalog and VTOC sectors. A cut that damages those can affect any file on the disk, and no Applesoft program can prevent it. Behavior on a real Disk II drive has not been measured.

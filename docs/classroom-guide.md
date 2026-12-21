@@ -18,6 +18,14 @@ baudtrail is designed to fit inside a single 40-minute school computer lab perio
 | `1988` | High-noise trunk test: highlights V.42 error control and Wirehead perk |
 | `1993` | Tight-budget web run: rewards careful quarter management into Leg 4-5 |
 
+## Chalkboard-seed competition (one 40-minute period)
+
+1. Write one seed, one role and `LAB PERIOD` mode on the board. Same seed, role and choices give the same trip on every machine.
+2. **Practice, 12 minutes.** Everyone plays the seed once. Nobody shares routes.
+3. **Final, 20 minutes.** Everyone plays the same seed again. Only this score counts.
+4. **Rank by** score, then copy percent, then minutes left. Read them from the victory screen, since the Hall of Sysops on each floppy may hold older runs.
+5. **Debrief, 8 minutes.** The winner and one player who stopped early each name the decision that mattered most.
+
 ## Hands-on Applesoft `LIST` exercises
 
 Because both `BAUDTRAIL` and `LABCALC` are plain, student-readable Applesoft BASIC programs with `REM` section headers and a variable dictionary at the top:
@@ -25,4 +33,5 @@ Because both `BAUDTRAIL` and `LABCALC` are plain, student-readable Applesoft BAS
 1. **Read the PRNG:** `LIST 1300-1340` in `BAUDTRAIL`. Ask students why a custom integer-safe Lehmer generator (`SN = (SN * 75 + 74) mod 65537`) is used instead of `RND(1)` so every machine in the room gets the exact same chalkboard seed.
 2. **Inspect 8N1 wire framing:** `RUN LABCALC`, pick `[3] ASCII 8N1 SERIAL WIRE VIEWER`, then `LIST 3000-3150`. Have students verify why sending 1 ASCII character takes 10 bits on an asynchronous serial line (1 start bit + 8 data bits LSB-first + 1 stop bit).
 3. **Audit a modification:** Have students make a small edit to a copy of `LABCALC`, save it to a scratch disk, and `RUN AUDIT` to verify their code obeys the pure-Applesoft language rules.
-4. **Read the primary sources:** Pair each unlocked Lab Card ID (`H01` through `H16`) with its full citation in [docs/history.md](history.md).
+4. **Find it or fix it:** `RUN LABCALC`, pick `[5] BLOCK REPAIR DRILL`. Let students play both faults, then ask why the two copies ended as they did. Do not explain first.
+5. **Read the primary sources:** Pair each unlocked Lab Card ID (`H01` through `H16`) with its full citation in [docs/history.md](history.md).

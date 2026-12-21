@@ -63,8 +63,10 @@ Maximum intermediate value: `65536 * 75 + 74 = 4,915,274`, which fits cleanly in
 Verified by reading `dos.js` in the pinned `jsbasic` commit:
 
 - Supported DOS 3.3 commands in both real DOS 3.3 and `jsbasic`: `OPEN`, `APPEND`, `CLOSE`, `POSITION`, `READ`, `WRITE`, `DELETE`, `RENAME`, `MON`, `NOMON`, and null `CHR$(4)`.
-- Not supported in `jsbasic`: `CHR$(4);"RUN ..."` program chaining. Therefore, `BAUDTRAIL` is kept as one modular program under 24 KB tokenized, and all large text assets live in DOS 3.3 sequential text files (`NODES.TXT`, `CARDS.TXT`, `EVENTS.TXT`, `SAVE.TXT`, `LOG.TXT`).
+- Not supported in `jsbasic`: `CHR$(4);"RUN ..."` program chaining. Therefore, `BAUDTRAIL` is kept as one modular program under 24 KB tokenized, and all large text assets live in DOS 3.3 sequential text files.
 - Real DOS 3.3 `INPUT` splits lines on commas and colons. Data files therefore avoid unquoted commas and colons in fields read with `INPUT`, while `AUDIT` reads arbitrary Applesoft source lines character-by-character with `GET` until `CHR$(13)` so colons and commas in source code are preserved verbatim.
+- `ONERR GOTO` skips the rest of its own line (`$F2E3 JSR REMN` in the [Applesoft ROM listing](https://www.txbobsc.com/scsc/scdocumentor/F1D5.html); the pinned interpreter does the same). Through v0.4.0 the `DELETE` before each save sat on that line and never ran. `AUDIT` now rejects the pattern.
+- `RESUME` differs between the two: the ROM runs the failed statement again, the pinned interpreter continues after it. Storage tests run in both modes.
 - DOS 3.3 text files imported with AppleCommander use `ac -ptx` (7-bit ASCII with `$0D` carriage-return line endings).
 
 ## Toolchain pins
@@ -75,5 +77,6 @@ Verified by reading `dos.js` in the pinned `jsbasic` commit:
 
 ## Still to verify on real hardware
 
+- Save, resume and a power cut during a save on a real Disk II drive.
 - Applesoft string garbage-collection pause duration on a real 1.02 MHz 65C02 Apple IIe across a full 5-leg playthrough (Stage 5 playtest).
 - Byte-level check of `ac -bas` tokenized file loaded and `LIST`ed on a real IIe running DOS 3.3 (Stage 5 playtest).

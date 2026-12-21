@@ -500,7 +500,12 @@
   };
 
   async function preloadDataFiles() {
-    for (const f of ["NODES.TXT", "CARDS.TXT", "EVENTS.TXT", "STORY.TXT", "SECRETS.TXT"]) {
+    // jsbasic stores the text "null" when a missing file is opened and closed.
+    // Real DOS 3.3 leaves an empty file, so drop those before the game reads them.
+    for (const f of ["SAVE.TXT", "LOG.TXT"]) {
+      if (window.localStorage.getItem("vfs/" + f) === "null") window.localStorage.removeItem("vfs/" + f);
+    }
+    for (const f of ["NODES.TXT", "CARDS.TXT", "EVENTS.TXT", "STORY.TXT", "SECRETS.TXT", "PAGES.TXT"]) {
       const resp = await fetch("/src/" + f);
       if (resp.ok) {
         const text = (await resp.text()).replace(/\r\n/g, "\r").replace(/\n/g, "\r");

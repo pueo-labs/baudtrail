@@ -22,7 +22,8 @@ const ALLOWED_SRC = new Set([
   "CARDS.TXT",
   "EVENTS.TXT",
   "STORY.TXT",
-  "SECRETS.TXT"
+  "SECRETS.TXT",
+  "PAGES.TXT"
 ]);
 const ALLOWED_JSBASIC = new Set(["basic.js", "dos.js"]);
 

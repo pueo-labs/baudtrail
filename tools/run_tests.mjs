@@ -2,10 +2,10 @@
 // Runs all Applesoft unit tests and scripted E2E playthroughs on pinned jsbasic.
 
 import fs from "node:fs";
-import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { runBas } from "./run_bas.mjs";
+import { makeTempDiskDir, playScripted } from "./play.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(__dirname, "..");
@@ -21,14 +21,6 @@ function assert(cond, msg) {
   } else {
     console.log(`[OK]   ${msg}`);
   }
-}
-
-function makeTempDiskDir() {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "baudtrail-vfs-"));
-  for (const fname of ["NODES.TXT", "CARDS.TXT", "EVENTS.TXT", "STORY.TXT", "SECRETS.TXT"]) {
-    fs.copyFileSync(path.join(SRC_DIR, fname), path.join(dir, fname));
-  }
-  return dir;
 }
 
 // --- 1. Applesoft Unit Tests ---
@@ -107,129 +99,6 @@ console.log("\n=== E2E #1: Instructive First Failure ===");
   }
 }
 
-// Helper for prompt-aware scripted playtesting of BAUDTRAIL.bas (simulates a real player reading prompts!)
-async function playScripted(vfsDir, strategyFn) {
-  const { resolveJsbasicDir } = await import("./run_bas.mjs");
-  const vm = await import("node:vm");
-  const jsbasicDir = resolveJsbasicDir();
-  const basicCode = fs.readFileSync(path.join(jsbasicDir, "basic.js"), "utf8");
-  const dosCode = fs.readFileSync(path.join(jsbasicDir, "dos.js"), "utf8");
-  const code = fs.readFileSync(BAUDTRAIL_BAS, "utf8");
-
-  let out = "";
-  let loresDraws = 0;
-  const mem = new Map();
-  const PREFIX = "vfs/";
-  const storage = {
-    getItem(key) {
-      if (mem.has(key)) return mem.get(key);
-      if (key.startsWith(PREFIX)) {
-        const p = path.join(vfsDir, key.slice(PREFIX.length));
-        if (fs.existsSync(p)) {
-          const raw = fs.readFileSync(p, "utf8").replace(/\r\n/g, "\r").replace(/\n/g, "\r");
-          const enc = encodeURIComponent(raw);
-          mem.set(key, enc);
-          return enc;
-        }
-      }
-      return null;
-    },
-    setItem(key, val) {
-      mem.set(key, String(val));
-      if (key.startsWith(PREFIX)) {
-        const p = path.join(vfsDir, key.slice(PREFIX.length));
-        fs.writeFileSync(p, decodeURIComponent(String(val)).replace(/\r/g, "\n"), "utf8");
-      }
-    },
-    removeItem(key) {
-      mem.delete(key);
-      if (key.startsWith(PREFIX)) {
-        const p = path.join(vfsDir, key.slice(PREFIX.length));
-        if (fs.existsSync(p)) fs.unlinkSync(p);
-      }
-    }
-  };
-
-  let cx = 0; let cy = 0;
-  const textWindow = { left: 0, width: 40, top: 0, height: 24 };
-  const tty = {
-    TEXT_STYLE_NORMAL: 0, TEXT_STYLE_INVERSE: 1, TEXT_STYLE_FLASH: 2,
-    autoScroll: true, textWindow,
-    reset() { cx = 0; cy = 0; },
-    clearScreen() { cx = 0; cy = 0; out += "\n"; },
-    clearEOL() {}, clearEOS() {}, setFirmwareActive() {},
-    isFirmwareActive() { return false; }, isAltCharset() { return false; },
-    scrollScreen() {}, setTextStyle() {}, cursorDown() {}, cursorLeft() {},
-    cursorUp() {}, cursorRight() {},
-    writeChar(c) {
-      if (c === "\r") { out += "\n"; cx = 0; cy = Math.min(23, cy + 1); }
-      else if (c.charCodeAt(0) !== 7) { out += c; cx += 1; }
-    },
-    writeString(s) { for (let i = 0; i < s.length; i += 1) tty.writeChar(s.charAt(i)); },
-    getScreenSize() { return { width: 40, height: 24 }; },
-    getCursorPosition() { return { x: cx, y: cy }; },
-    setCursorPosition(x, y) { if (x !== undefined) cx = x; if (y !== undefined) cy = y; },
-    showCursor() {}, hideCursor() {}, splitScreen() {}, getButtonState() { return 0; },
-    focus() {}, getKeyboardRegister() { return 0; }, clearKeyboardStrobe() { return 0; },
-    readLine(callback, prompt) {
-      if (prompt) tty.writeString(prompt);
-      const reply = strategyFn(prompt || "", out);
-      tty.writeString(reply + "\r");
-      setImmediate(() => callback(reply));
-    },
-    readChar(callback) {
-      setImmediate(() => callback("\r"));
-    }
-  };
-
-  const lores = {
-    clear() {}, setColor() {},
-    plot() { loresDraws += 1; },
-    hlin(x1, x2) { loresDraws += Math.abs(x2 - x1) + 1; },
-    vlin(y1, y2) { loresDraws += Math.abs(y2 - y1) + 1; },
-    show() {}, getPixel() { return 0; }, getScreenSize() { return { width: 40, height: 48 }; }
-  };
-  const hires = { clear() {}, setColor() {}, plot() {}, line() {}, show() {}, getPixel() { return 0; }, getScreenSize() { return { width: 280, height: 192 }; } };
-  const display = { state: { graphics: false, full: true, page1: true, lores: true }, hires_plotting_page: 1, setState() {}, getState() { return { ...this.state }; } };
-  class StubXHR { open() {} send() { this.status = 404; this.responseText = ""; } }
-
-  const sandbox = {
-    console, setTimeout: (fn, ms, ...r) => (!ms ? setImmediate(fn, ...r) : setTimeout(fn, ms, ...r)),
-    clearTimeout, Math, Date, Number, String, Array, Object, RegExp, Error,
-    encodeURIComponent, decodeURIComponent, XMLHttpRequest: StubXHR, window: { localStorage: storage }
-  };
-  sandbox.self = sandbox; sandbox.globalThis = sandbox;
-  const ctx = vm.createContext(sandbox);
-  vm.runInContext(basicCode, ctx);
-  vm.runInContext(dosCode, ctx);
-  const dos = new sandbox.DOS(tty);
-  const program = sandbox.basic.compile(code);
-  program.init({ tty, hires, hires2: hires, lores, display, paddle: () => 0 });
-
-  return await new Promise((resolve) => {
-    let steps = 0; let done = false;
-    function finish(ok, error = null) {
-      if (done) return;
-      done = true; dos.reset();
-      resolve({ ok, error, output: out, steps, loresDraws });
-    }
-    function driver() {
-      if (done) return;
-      let st = sandbox.basic.STATE_RUNNING;
-      let b = 500;
-      while (st === sandbox.basic.STATE_RUNNING && b > 0) {
-        steps += 1;
-        if (steps > 5000000) { finish(false, "maxSteps exceeded"); return; }
-        try { st = program.step(driver); } catch (e) { finish(false, e.message || String(e)); return; }
-        b -= 1;
-      }
-      if (st === sandbox.basic.STATE_STOPPED) finish(true);
-      else if (st !== sandbox.basic.STATE_BLOCKED) setImmediate(driver);
-    }
-    setImmediate(driver);
-  });
-}
-
 // --- 3. E2E #2: Full 5-Leg Strategic Victory + Shop + Badges + Hall of Sysops ---
 console.log("\n=== E2E #2: Full 5-Leg Strategic Victory ===");
 {
@@ -276,9 +145,11 @@ console.log("\n=== E2E #2: Full 5-Leg Strategic Victory ===");
       if (prompt.includes("ACTION (1/2)")) return "1"; // NAK & Resend!
       if (prompt.includes("DECISION (1/2)")) return "1"; // Careful historical option
       if (prompt.includes("HUB ACTION")) {
+        if (out.slice(-400).includes("NOTHING TO RESEND")) return "1"; // Clean check: post and move on
         hubVisits += 1;
         return hubVisits === 3 ? "4" : "3"; // Push-your-luck rival challenge on Leg 3!
       }
+      if (prompt.includes("BLOCK ACTION")) return "R";
       if (prompt.includes("BUY ITEM")) return shopQueue.length ? shopQueue.shift() : "0";
       if (prompt.includes("CHOICE (C/S)")) return "C";
       if (prompt.includes("INITIALS")) return "SYS";
@@ -296,9 +167,11 @@ console.log("\n=== E2E #2: Full 5-Leg Strategic Victory ===");
     assert(res.output.includes("[CLEAN STREAK X"), "Triggered Clean Streak momentum bonus");
     assert(res.output.includes("CARRIER COMPLETE - PACIFIC GATEWAY!"), "Reached Pacific Gateway victory screen");
     assert(res.output.includes("PERFECT ARCHIVE (1998 FICTION)"), "Displayed reactive Perfect Archive story epilogue");
+    assert(res.output.includes("OAKRIDGE PREP!") || res.output.includes("CARRIER SLIPPED!"), "Leg 3 hub ran the rival challenge");
+    assert(res.output.includes("/16 BLOCKS MATCH."), "Checked the copy at a hub");
     assert(res.output.includes("GRADE: "), "Displayed Sysop letter grade on victory report card");
     assert(res.output.includes("FORECAST:"), "Displayed dynamic Line Forecast before route choice");
-    assert(res.output.includes("HTTP/0.9 GET /CLUB.HTML"), "Rendered Leg 4 HTTP/0.9 live hub terminal");
+    assert(res.output.includes("> GET /CLUB.HTML       (HTTP/0.9)"), "Rendered Leg 4 HTTP/0.9 live hub terminal");
     assert(res.loresDraws > 150, `Lo-res phosphor graphics drew ${res.loresDraws} pixels (title + 5 sculpted maps + waveforms)`);
     assert(res.output.includes("LAB CARD CODEX - PAGE 2/2"), "Paginated 16-card Lab Card Codex to Page 2/2");
     assert(res.output.includes("SYSOP MERIT BADGES & HALL OF SYSOPS"), "Opened Badges & Hall of Sysops viewer");
@@ -312,7 +185,7 @@ console.log("\n=== E2E #2: Full 5-Leg Strategic Victory ===");
     assert(res.output.includes("GREETINGS PROFESSOR."), "AT Bench unlocked WarGames Easter Egg (JOSHUA)");
     assert(res.output.includes("2600 HZ TONE?"), "AT Bench unlocked 2600 Hz Easter Egg");
     assert(res.output.includes("66.7 SEC"), "AT Command Bench 8N1 speed calculator computed 2000 chars at 300 baud");
-    assert(fs.existsSync(path.join(vfsDir, "LOG.TXT")), "Persisted LOG.TXT to virtual DOS 3.3 disk");
+    assert(fs.existsSync(path.join(vfsDir, "LOG1.TXT")), "Persisted LOG1.TXT to virtual DOS 3.3 disk");
     const overlongLines = res.output
       .split("\n")
       .filter((l) => !l.startsWith("MODEM>") && !l.startsWith("FILE SIZE") && l.length > 39);
@@ -352,8 +225,8 @@ console.log("\n=== E2E #3: Mid-Run Save & Resume ===");
       if (prompt.includes("CHOICE (C/S)")) return "S"; // Save & exit to menu!
       return "";
     });
-    assert(resA.ok && resA.output.includes("GAME SAVED TO SAVE.TXT!"), "Session A saved mid-run to SAVE.TXT");
-    assert(fs.existsSync(path.join(vfsDir, "SAVE.TXT")), "SAVE.TXT exists on disk between sessions");
+    assert(resA.ok && resA.output.includes("GAME SAVED AND CHECKED!"), "Session A saved mid-run and read it back");
+    assert(fs.existsSync(path.join(vfsDir, "SAVE1.TXT")), "SAVE1.TXT exists on disk between sessions");
 
     // Session B: launch fresh, detect SAVE.TXT, resume from Leg 2 and finish to victory!
     // Also inject unsafe punctuation into Sysop Initials ("w,i:r!") to verify sanitization.
@@ -381,8 +254,8 @@ console.log("\n=== E2E #3: Mid-Run Save & Resume ===");
     assert(resB.output.includes("SOLD SPARE 5.25 DISK!"), "Used emergency floppy swap in shop");
     assert(resB.output.includes("CARRIER COMPLETE - PACIFIC GATEWAY!"), "Session B completed resumed run to victory");
     assert(resB.output.includes("  1  WIR  "), "Sanitized unsafe initials ('w!i$r') cleanly to 'WIR' in Hall of Sysops");
-    const logRaw = fs.readFileSync(path.join(vfsDir, "LOG.TXT"), "utf8");
-    assert(!logRaw.includes(",") && !logRaw.includes(":"), "LOG.TXT contains no unsafe DOS 3.3 INPUT delimiters");
+    const logRaw = fs.readFileSync(path.join(vfsDir, "LOG1.TXT"), "utf8");
+    assert(!logRaw.includes(",") && !logRaw.includes(":"), "LOG1.TXT contains no unsafe DOS 3.3 INPUT delimiters");
     if (!resB.ok || !resB.output.includes("CARRIER COMPLETE")) {
       console.error(resB.output.slice(-2000));
     }
@@ -397,7 +270,7 @@ console.log("\n=== E2E #4: Standalone LABCALC Disk Utility ===");
   const res = await runBas({
     sourcePath: path.join(SRC_DIR, "LABCALC.bas"),
     vfsDir: SRC_DIR,
-    inputs: ["1", "2000", "", "2", "2000", "", "3", "A", "", "4", "2000", "2", "", "5"]
+    inputs: ["1", "2000", "", "2", "2000", "", "3", "A", "", "4", "2000", "2", "", "6"]
   });
   assert(res.ok && res.output.includes("LABCALC CLOSED."), "LABCALC ran all 4 calculators and exited cleanly");
   assert(res.output.includes("2400 V.22BIS"), "LABCALC speed table includes V.22bis 2400 bit/s");

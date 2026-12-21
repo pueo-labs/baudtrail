@@ -2,14 +2,16 @@
 // Full build and verification pipeline for baudtrail.
 // 1. Verifies history citations, DOS 3.3 data safety and pure ASCII.
 // 2. Runs the Applesoft language-rule auditor (tools/AUDIT.bas) via pinned jsbasic.
-// 3. Runs all Applesoft unit tests and E2E playthroughs via pinned jsbasic.
+// 3. Runs all Applesoft unit tests, E2E playthroughs, hub and storage fault tests via pinned jsbasic.
+//    Steps 1 to 3 are independent and run side by side.
 // 4. Tokenizes all Applesoft sources and packs build/baudtrail.dsk via pinned AppleCommander 16.0.
 // 5. Enforces the 24 KB tokenized RAM budget and verifies bit-for-bit deterministic disk rebuilds.
 
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
+import os from "node:os";
 import { fileURLToPath } from "node:url";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -55,11 +57,34 @@ function runAc(ac, args, stdinBuf = null) {
   return res.stdout;
 }
 
-function runNodeScript(relPath) {
-  const full = path.join(REPO_ROOT, relPath);
-  const res = spawnSync(process.execPath, [full], { stdio: "inherit" });
-  if (res.status !== 0) {
-    process.exit(res.status || 1);
+function runNodeScript([relPath, ...args]) {
+  return new Promise((resolve) => {
+    const child = spawn(process.execPath, [path.join(REPO_ROOT, relPath), ...args]);
+    let output = "";
+    child.stdout.on("data", (d) => { output += d; });
+    child.stderr.on("data", (d) => { output += d; });
+    child.on("error", (e) => resolve({ code: 1, output: `${output}${e}\n` }));
+    child.on("close", (code) => resolve({ code: code ?? 1, output }));
+  });
+}
+
+// The checks share nothing on disk, so run them side by side, at most one per spare core.
+async function runChecks(checks) {
+  const results = new Array(checks.length);
+  let next = 0;
+  async function worker() {
+    while (next < checks.length) {
+      const i = next++;
+      results[i] = await runNodeScript(checks[i]);
+    }
+  }
+  const lanes = Math.max(1, Math.min(6, os.availableParallelism() - 1));
+  await Promise.all(Array.from({ length: lanes }, worker));
+  checks.forEach((check, i) => console.log(`\n=== ${check.join(" ")} ===\n${results[i].output.trimEnd()}`));
+  const failed = checks.filter((_, i) => results[i].code !== 0);
+  if (failed.length > 0) {
+    console.error(`\nFailed: ${failed.map((c) => c.join(" ")).join(", ")}`);
+    process.exit(1);
   }
 }
 
@@ -77,7 +102,7 @@ function buildDiskImage(ac, targetDsk) {
     runAc(ac, ["-bas", targetDsk, entry.diskName], src);
   }
 
-  const txtEntries = ["NODES.TXT", "CARDS.TXT", "EVENTS.TXT", "STORY.TXT", "SECRETS.TXT"];
+  const txtEntries = ["NODES.TXT", "CARDS.TXT", "EVENTS.TXT", "STORY.TXT", "SECRETS.TXT", "PAGES.TXT"];
   for (const name of txtEntries) {
     const data = fs.readFileSync(path.join(REPO_ROOT, "src", name));
     runAc(ac, ["-ptx", targetDsk, name], data);
@@ -92,12 +117,14 @@ function sha256File(filePath) {
 
 const skipChecks = process.argv.includes("--skip-checks");
 if (!skipChecks) {
-  console.log("=== Step 1: History, data safety and pure-ASCII checks ===");
-  runNodeScript("tools/verify_history.mjs");
-  console.log("\n=== Step 2: Applesoft language-rule audit (AUDIT.bas) ===");
-  runNodeScript("tools/run_audit.mjs");
-  console.log("\n=== Step 3: Applesoft unit tests and E2E playthroughs ===");
-  runNodeScript("tools/run_tests.mjs");
+  console.log("=== Steps 1 to 3: data checks, language audit, unit, playthrough, hub and storage tests ===");
+  await runChecks([
+    ["tools/verify_history.mjs"],
+    ["tools/run_audit.mjs"],
+    ["tools/run_tests.mjs"],
+    ["tools/test_hub.mjs"],
+    ...["states-host", "states-rom", "cuts-0", "cuts-1", "cuts-2", "cuts-3", "faults"].map((part) => ["tools/test_storage.mjs", part])
+  ]);
 }
 
 console.log("\n=== Step 4: Tokenize and build 140K DOS 3.3 disk image ===");
