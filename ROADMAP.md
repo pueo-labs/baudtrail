@@ -105,6 +105,15 @@ Needs people and hardware, so it cannot be closed by CI. Protocol: [docs/playtes
 
 **Exit:** at least one full game on a real enhanced IIe recorded with date, setup and GC timing notes.
 
+## Next, in order of expected effect
+
+1. A public link to the browser version, if the owner agrees ([issue 9](https://github.com/pueo-labs/baudtrail/issues/9)).
+2. One class through the learning check ([issue 10](https://github.com/pueo-labs/baudtrail/issues/10)) and first-time players ([issue 4](https://github.com/pueo-labs/baudtrail/issues/4)). Results here should reorder everything below.
+3. Packets that take separate paths and arrive out of order ([issue 11](https://github.com/pueo-labs/baudtrail/issues/11)).
+4. Dilemmas written and checked by students ([issue 12](https://github.com/pueo-labs/baudtrail/issues/12)).
+5. Class challenge codes ([issue 13](https://github.com/pueo-labs/baudtrail/issues/13)).
+6. A screen reader and keyboard session ([issue 14](https://github.com/pueo-labs/baudtrail/issues/14)).
+
 ## Later
 
 - Hi-res plates are ruled out for `BAUDTRAIL` itself: hi-res page 1 starts at `$2000`, inside the 24 KB program. A separate title program on the disk remains possible.
