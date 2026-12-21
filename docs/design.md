@@ -69,6 +69,7 @@ Numbered cleanly by functional blocks so a student typing `LIST 1000-1999` can r
 - `10-299`: Header, variable dictionary (`REM`), initialization, logbook load, title screen and main menu.
 - `300-699`: New-run setup (seed, role, mode), main 5-leg loop, end-of-leg flow and victory/post-mortem router.
 - `1000-1999`: Persistent split-screen HUD, input helpers, deterministic PRNG and optional speaker clicks.
+- `1480-1485`: Ledger. Notes what is left after each part of a leg. It restarts every leg, and saves only happen between legs, so the save format does not carry it.
 - `1500-1799`: Between-leg save prompt and `[H]` Room 204 Lore & Strategy Card.
 - `2000-2999`: Lo-res phosphor art (title acoustic coupler, sculpted US route map and live carrier-frequency oscilloscope).
 - `3000-3999`: Node loader (`NODES.TXT`), Room 204 chapter dispatches (`STORY.TXT`), route selection with modem overhead/`[!LOW]` warnings, and inline `?` Sysop Tactical Card.
@@ -96,7 +97,7 @@ All files live in `src/` as plain ASCII text and are written to `baudtrail.dsk` 
 - `NODES.TXT`: `count` followed by 5 era records (era number, year, era title, hub name, direct quarters/mins/noise, relay quarters/mins/noise, careful quarters/mins/noise).
 - `CARDS.TXT`: `count` followed by 16 lab card records (card ID `H01`-`H16`, leg, year, title, 4 wrapped lines <= 38 chars, source citation line <= 38 chars).
 - `EVENTS.TXT`: `count` followed by 25 era dilemmas (5 per leg: leg, event title, 2 prompt lines, choice A label + deltas + outcome line, choice B label + deltas + outcome line, hazard tag).
-- `PAGES.TXT`: page count, then for each page a line count and its lines (five hub screens and a damaged HTTP reply, the lore card, four post-mortem lessons and the badge names).
+- `PAGES.TXT`: page count, then for each page a line count and its lines (five hub screens and a damaged HTTP reply, the lore card, four post-mortem lessons, the badge names, and the role, pacing and hub menus).
 - `SAVE1.TXT`, `SAVE2.TXT`: `BTSAVE4`, generation, 19 whole numbers, checksum.
 - `LOG1.TXT`, `LOG2.TXT`: `BTLOG3`, generation, 23 whole numbers, checksum. Cards and badges are bit fields; Hall initials are packed three characters to a number.
 

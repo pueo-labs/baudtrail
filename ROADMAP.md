@@ -76,6 +76,13 @@ Emulator and real-hardware playtests happen locally with the tester's own ROMs a
 
 **Exit:** a real browser opens the file from disk, starts a seeded run, keeps the logbook after a reload and makes no network request.
 
+## Wave 9: a post-mortem you can argue with [DONE]
+
+- After a failed run, a ledger shows what each part of the last leg cost (fare, redial, modem time, line noise, event, hub) and the fares that were on offer, then asks what the player would change.
+- The status bar no longer flashes more than 100% copy after some events.
+
+**Exit:** in every lost game of the seeded balance test, the rows add up, start from the status bar the player saw and end at the stated cause.
+
 ## Wave 6 (Stage 5): lab playtest and real Apple IIe run [NEXT]
 
 Needs people and hardware, so it cannot be closed by CI. Protocol: [docs/playtests.md](docs/playtests.md).
