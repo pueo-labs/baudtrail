@@ -23,9 +23,11 @@ You are the student sysop of the Creekside High Computer Club. Your club has one
    - A coast-to-coast route map showing your hop progress across the country.
    - Strictly green, amber, grey and black phosphor colors (`0, 4, 5, 10, 12, 13, 15`). No neon, no magenta.
 6. **Branching route strategy per era.** At each leg, players pick among three connection routes with distinct quarter cost, minute cost, busy-signal risk and static risk:
-   - **Direct long-distance call:** fastest in minutes, highest quarter toll, exposed to daytime busy lines and noise.
-   - **Off-peak store-and-forward relay:** saves quarters by waiting for cheap night/relay windows (unlocked from Leg 2 onward; in Leg 1, local club mirror requires patience/wait).
-   - **Careful local hub / protocol link:** balanced cost with extra safety margin for integrity.
+   - **Direct long-distance call:** fewest minutes, most quarters, most noise, and the only route that can hit a busy signal.
+   - **Off-peak store-and-forward relay:** fewest quarters, most minutes.
+   - **Careful local hub / protocol link:** least noise, with a middling price in quarters and minutes.
+
+   `tools/test_balance.mjs` fails if any route or dilemma answer is at least as good as another on every number.
 7. **Live baud-rate and packet transfer simulator.** Shows real 8N1 transfer physics derived in [history.md](history.md). At 300 baud, characters and 128-byte blocks crawl across the screen; when static hits a block mid-transfer, the player chooses live:
    - **NAK / RESEND:** spend extra time and toll to repair the block (much cheaper and cleaner once XMODEM or V.42 is installed).
    - **ACCEPT GARBLE:** keep moving, losing Copy Integrity %; the final printed excerpt of `CLUB.TXT` visibly displays static scars matching any lost integrity.
@@ -94,7 +96,7 @@ All files live in `src/` as plain ASCII text and are written to `baudtrail.dsk` 
 - `NODES.TXT`: `count` followed by 5 era records (era number, year, era title, hub name, direct quarters/mins/noise, relay quarters/mins/noise, careful quarters/mins/noise).
 - `CARDS.TXT`: `count` followed by 16 lab card records (card ID `H01`-`H16`, leg, year, title, 4 wrapped lines <= 38 chars, source citation line <= 38 chars).
 - `EVENTS.TXT`: `count` followed by 25 era dilemmas (5 per leg: leg, event title, 2 prompt lines, choice A label + deltas + outcome line, choice B label + deltas + outcome line, hazard tag).
-- `PAGES.TXT`: page count, then for each page a line count and its lines (the lore card and four post-mortem lessons).
+- `PAGES.TXT`: page count, then for each page a line count and its lines (five hub screens and a damaged HTTP reply, the lore card, four post-mortem lessons and the badge names).
 - `SAVE1.TXT`, `SAVE2.TXT`: `BTSAVE4`, generation, 19 whole numbers, checksum.
 - `LOG1.TXT`, `LOG2.TXT`: `BTLOG3`, generation, 23 whole numbers, checksum. Cards and badges are bit fields; Hall initials are packed three characters to a number.
 

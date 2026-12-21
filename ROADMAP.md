@@ -61,6 +61,14 @@ Emulator and real-hardware playtests happen locally with the tester's own ROMs a
 
 **Exit:** no cut point in a save or logbook write loads a blended record on the host interpreter; check, resend and keep differ only by the shown cost and repair.
 
+## Wave 7: decisions with teeth and junk-input tests [DONE]
+
+- Every route and all 25 dilemmas now trade something. Before this wave the relay was at least as good as the direct call on every leg, and 7 dilemmas had one answer that was never worse.
+- Transfer results and fares stay on screen until the player presses RETURN. They used to be cleared at once.
+- Hub text and badge names moved to `PAGES.TXT`, which returned about 700 bytes to the program budget.
+
+**Exit:** in seeded play, brute force never finishes, adapting to the budget finishes at least 80% of games, and repeating one route clearly trails it.
+
 ## Wave 6 (Stage 5): lab playtest and real Apple IIe run [NEXT]
 
 Needs people and hardware, so it cannot be closed by CI. Protocol: [docs/playtests.md](docs/playtests.md).

@@ -59,7 +59,7 @@ An enhanced Apple IIe (65C02 at about 1.02 MHz) with 64K of RAM and one Disk II 
 
 - Applesoft program and variable space begins at `$0800`; DOS 3.3 occupies `$9600` to `$BFFF`; text and lo-res page 1 sits at `$0400` to `$07FF` ([Applesoft BASIC Programmer's Reference Manual, Volume 2, Appendix H](https://www.apple.asimov.net/documentation/programming/basic/49163108-Apple-II-Applesoft-BASIC-Programmer-s-Reference-Manual-Volume-2.pdf)).
 - Auxiliary memory on a 128K card is never used ([Apple IIe Technical Reference Manual](https://archive.org/details/Apple_IIe_Technical_Reference_Manual)).
-- With DOS 3.3 resident and no hi-res page in use, `$0801` to `$95FF` gives 36,863 bytes. The tokenized `BAUDTRAIL` program measures 24,441 bytes (inside the 24 KB / 24,576-byte budget), leaving 12,422 bytes free for variables, arrays and strings while chapters, lab cards, events, nodes, secrets and help pages stream from DOS 3.3 text files on disk.
+- With DOS 3.3 resident and no hi-res page in use, `$0801` to `$95FF` gives 36,863 bytes. The tokenized `BAUDTRAIL` program measures 23,730 bytes (inside the 24 KB / 24,576-byte budget), leaving 13,133 bytes free for variables, arrays and strings while chapters, lab cards, events, nodes, secrets and help pages stream from DOS 3.3 text files on disk.
 
 ## The disk, local CRT player and build
 
@@ -85,6 +85,8 @@ Individual tools:
 - `node tools/run_audit.mjs` (runs `tools/AUDIT.bas` on pinned `jsbasic` against all clean `.bas` files and 11 planted violation fixtures)
 - `node tools/run_tests.mjs` (runs Applesoft unit tests, scripted E2E playthroughs, 39-column layout checks and VFS security checks on pinned `jsbasic`)
 - `node tools/test_hub.mjs` (hub check, resend and keep from one frozen state, the HTTP/0.9 reply and the LABCALC drill)
+- `node tools/test_balance.mjs` (no dilemma or route may be one-sided; seeded play must reward adapting to the budget)
+- `node tools/test_fuzz.mjs [lane]` (junk answers at every prompt: no crash, no overlong line, no text wiped before it can be read)
 - `node tools/test_storage.mjs [section]` (old save formats, damaged files, disk errors and a power cut at every byte of a save or logbook write; host results, not real floppy results)
 - `node tools/render_screenshots.mjs` (regenerates the phosphor CRT screenshots in `docs/screenshots/` directly from live execution)
 
