@@ -36,11 +36,11 @@ School labs in the 1980s ran educational software on the Apple II, and much of i
 - **Five eras (five legs).** 1978 hobbyist boards at 300 baud; 1984 store-and-forward relays; 1988 9600 bit/s modems with V.42/V.42bis; 1993 open web software and Mosaic; 1998-2000 V.34, V.90 and V.92 modems.
 - **Modern QoL in 40 columns.** Deterministic chalkboard seeds, dynamic per-leg Line Forecasts, pre-route modem overhead previews with `[!LOW]` bankruptcy/bell warnings, inline `?` Sysop Tactical Card, `[H]` Lore & Strategy Card, Clean Streak momentum bonuses (`STRK`), and plain-English shop perk tags.
 - **Three student roles (FICTION).** Play as the Wirehead (noise immunity and cheaper hardware), the Editor (extra quarters and clean-copy bonus) or the Night Owl (extra lab minutes and cheaper relays).
-- **Live transfer simulation, hub terminals & reactive epilogues.** Watch the 2,000-character newsletter crawl at 300 baud and fly at 56k, make live NAK/resend decisions to protect your Clean Streak, log into each decade's terminal UI (CBBS, FidoNet, V.42 backbone, HTTP/0.9, V.90 ISP), gamble on Terry's rival challenge, and unlock one of three integrity-driven story epilogues.
+- **Live transfer simulation, hub terminals & reactive epilogues.** Watch the 2,000-character newsletter crawl at 300 baud and fly at 56k, make live NAK/resend decisions to protect your Clean Streak, log into each decade's terminal UI (CBBS, FidoNet, V.42 backbone, HTTP/0.9, V.90 ISP), gamble on Terry's rival challenge, and unlock one of three integrity-driven story epilogues. At a hub, checking your copy shows the damage for free; only a clean resend repairs it.
 - **Real gear progression & emergency floppy swap.** Spend saved quarters on XMODEM software, a Hayes 1200 smart modem, a `*70` call-waiting blocker, V.32 9600, V.42/V.42bis error control and compression, and V.34/V.90 upgrades.
 - **Period-accurate SFX, retro voice cues & pop-culture Easter Eggs.** Toggle 3 audio modes inside `BAUDTRAIL` (`OFF`, 5-cue Apple IIe 1-bit `$C030` speaker SFX, or `SFX + RETRO VOICE CUES`). Discover 14 "if you know, you know" nods to classic 1980s and 1990s computing/telecom culture hidden in the AT Command Bench and secret Chalkboard Seeds (`SECRETS.TXT`).
-- **Interactive Hayes AT Command Bench & standalone `LABCALC`.** Practice `AT`, `ATI`, `ATDT`, `AT*70`, `ATH`, `CALC` and secret phrases from the main menu, or `RUN LABCALC` on the floppy for an 8N1 speed table, XMODEM 128-byte packet planner, ASCII serial wire bit inspector and long-distance toll estimator.
-- **Persistent disk Lab Logbook.** Unlock all 16 sourced Lab Cards into a 2-page Codex, earn 8 Sysop Merit Badges, receive a letter grade (`S` to `D`), record runs in the Hall of Sysops (`LOG.TXT`) and save/resume mid-run (`SAVE.TXT`) when the class bell rings.
+- **Interactive Hayes AT Command Bench & standalone `LABCALC`.** Practice `AT`, `ATI`, `ATDT`, `AT*70`, `ATH`, `CALC` and secret phrases from the main menu, or `RUN LABCALC` on the floppy for an 8N1 speed table, XMODEM 128-byte packet planner, ASCII serial wire bit inspector, long-distance toll estimator and a two-fault block repair drill.
+- **Persistent disk Lab Logbook.** Unlock all 16 sourced Lab Cards into a 2-page Codex, earn 8 Sysop Merit Badges, receive a letter grade (`S` to `D`), record runs in the Hall of Sysops and save/resume mid-run when the class bell rings. Saves and the logbook each keep two checksummed copies, so an interrupted write falls back to the last complete one ([design](docs/design.md#save-and-logbook-store)).
 - **Sourced facts, labeled fiction.** Every lab card cites a verified primary or contemporary source ID (`H01` through `H16`) in [docs/history.md](docs/history.md). Invented people, clubs and boards are labeled `FICTION`.
 - **Instructive first failure.** One run fits a 40-minute class period. Trying to brute-force daytime long distance at 300 baud usually fails instructively, with a deadpan post-mortem and a preview of your static-scarred newsletter.
 
@@ -59,11 +59,11 @@ An enhanced Apple IIe (65C02 at about 1.02 MHz) with 64K of RAM and one Disk II 
 
 - Applesoft program and variable space begins at `$0800`; DOS 3.3 occupies `$9600` to `$BFFF`; text and lo-res page 1 sits at `$0400` to `$07FF` ([Applesoft BASIC Programmer's Reference Manual, Volume 2, Appendix H](https://www.apple.asimov.net/documentation/programming/basic/49163108-Apple-II-Applesoft-BASIC-Programmer-s-Reference-Manual-Volume-2.pdf)).
 - Auxiliary memory on a 128K card is never used ([Apple IIe Technical Reference Manual](https://archive.org/details/Apple_IIe_Technical_Reference_Manual)).
-- With DOS 3.3 resident and no hi-res page in use, `$0801` to `$95FF` gives 36,863 bytes. The tokenized `BAUDTRAIL` program measures 21,822 bytes (well under the 24 KB / 24,576-byte budget), leaving 15,041 bytes free for variables, arrays and strings while chapters, lab cards, events, nodes and secrets stream from DOS 3.3 text files on disk.
+- With DOS 3.3 resident and no hi-res page in use, `$0801` to `$95FF` gives 36,863 bytes. The tokenized `BAUDTRAIL` program measures 24,441 bytes (inside the 24 KB / 24,576-byte budget), leaving 12,422 bytes free for variables, arrays and strings while chapters, lab cards, events, nodes, secrets and help pages stream from DOS 3.3 text files on disk.
 
 ## The disk, local CRT player and build
 
-Grab `baudtrail.dsk` from the [latest release](https://github.com/pueo-labs/baudtrail/releases/latest) or build it deterministically from source. The 140K DOS 3.3 data disk holds three tokenized Applesoft programs (`BAUDTRAIL`, `LABCALC` and `AUDIT`) plus five text data files (`NODES.TXT`, `CARDS.TXT`, `EVENTS.TXT`, `STORY.TXT`, `SECRETS.TXT`). To play on an emulator or real IIe, boot your own DOS 3.3 system disk, insert the baudtrail disk and type `RUN BAUDTRAIL` (or `RUN LABCALC`). Disk images are built, never committed.
+Grab `baudtrail.dsk` from the [latest release](https://github.com/pueo-labs/baudtrail/releases/latest) or build it deterministically from source. The 140K DOS 3.3 data disk holds three tokenized Applesoft programs (`BAUDTRAIL`, `LABCALC` and `AUDIT`) plus six text data files (`NODES.TXT`, `CARDS.TXT`, `EVENTS.TXT`, `STORY.TXT`, `SECRETS.TXT`, `PAGES.TXT`). To play on an emulator or real IIe, boot your own DOS 3.3 system disk, insert the baudtrail disk and type `RUN BAUDTRAIL` (or `RUN LABCALC`). Disk images are built, never committed.
 
 To play locally in a browser with no Apple ROMs (tooling only, runs unmodified `src/BAUDTRAIL.bas` on pinned `jsbasic` with selectable Green P31 / Amber P3 / Paper P4 phosphor, 3 period fonts, scanlines, procedural WebAudio DTMF/Bell 103/V.90 modem SFX and an offline Echo-II formant retro computer voice):
 
@@ -81,9 +81,11 @@ node tools/build.mjs
 ```
 
 Individual tools:
-- `node tools/verify_history.mjs` (verifies all 12 lab cards against `docs/history.md`, DOS 3.3 `INPUT` safety, 40-column wrap and pure ASCII)
-- `node tools/run_audit.mjs` (runs `tools/AUDIT.bas` on pinned `jsbasic` against all clean `.bas` files and 10 planted violation fixtures)
+- `node tools/verify_history.mjs` (verifies all 16 lab cards against `docs/history.md`, DOS 3.3 `INPUT` safety, 40-column wrap and pure ASCII)
+- `node tools/run_audit.mjs` (runs `tools/AUDIT.bas` on pinned `jsbasic` against all clean `.bas` files and 11 planted violation fixtures)
 - `node tools/run_tests.mjs` (runs Applesoft unit tests, scripted E2E playthroughs, 39-column layout checks and VFS security checks on pinned `jsbasic`)
+- `node tools/test_hub.mjs` (hub check, resend and keep from one frozen state, the HTTP/0.9 reply and the LABCALC drill)
+- `node tools/test_storage.mjs [section]` (old save formats, damaged files, disk errors and a power cut at every byte of a save or logbook write; host results, not real floppy results)
 - `node tools/render_screenshots.mjs` (regenerates the phosphor CRT screenshots in `docs/screenshots/` directly from live execution)
 
 Toolchain pins:
@@ -97,6 +99,7 @@ Toolchain pins:
 - [docs/design.md](docs/design.md): gameplay systems, modern features and DOS 3.3 data schemas.
 - [docs/lore.md](docs/lore.md): the Signal of Room 204 cast, chapter arc and reactive epilogues (FICTION).
 - [docs/classroom-guide.md](docs/classroom-guide.md): 40-minute teacher lesson outline, chalkboard seeds and `LIST` exercises.
+- [docs/playtests.md](docs/playtests.md): protocol and log for real-hardware and first-time-player sessions.
 - [docs/history.md](docs/history.md): every historical fact the game states (`H01` through `H16`), with its source.
 - [docs/research.md](docs/research.md): Apple IIe hardware facts, memory budget and toolchain pins.
 - [docs/prior-art.md](docs/prior-art.md): what exists and what is new.

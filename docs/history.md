@@ -1,6 +1,6 @@
 # History sources
 
-Every historical fact the game states comes from a row on this page. Sources were verified on Dec 7 and Dec 8, 2026 (PT). Primary or contemporary sources are preferred; a lab card may simplify the wording for a 40-column screen, but it may not add unsourced facts. If a fact is not here, it is not in the game.
+Every historical fact the game states comes from a row on this page. Sources were verified on Dec 7, Dec 8 and Dec 21, 2026 (PT). Primary or contemporary sources are preferred; a lab card may simplify the wording for a 40-column screen, but it may not add unsourced facts. If a fact is not here, it is not in the game.
 
 Each row carries a stable ID (`H01` through `H16`). Automated checks verify that every lab card in `src/CARDS.TXT` cites a valid ID on this page.
 
@@ -14,6 +14,7 @@ Each row carries a stable ID (`H01` through `H16`). Automated checks verify that
 ### H02: XMODEM error-checking blocks (1977 to 1983)
 - Larry Jordan, "XMODEM File Transfer Protocol," contemporary PC-TALK.III technical article ([textfiles.com](http://textfiles.com/programming/xmodem.txt)).
 - Verified facts: the Ward Christensen XMODEM protocol detects telephone-line transmission errors and retransmits bad data automatically; the receiver starts the transfer by sending a Negative Acknowledge (NAK); the sender sends fixed 128-byte blocks followed by a checksum; the receiver compares checksums and sends ACK for a clean block or NAK to request retransmission of the last block.
+- Ward Christensen, "MODEM Protocol Overview" (last revised 08/09/82), as reposted to Usenet in April 1985 ([TUHS archive](https://www.tuhs.org/Usenet/comp.sources.unix/1985-April/001117.html)). A repeat of the previously received block "should be considered OK, and only indicates that the receivers <ack> got glitched, and the sender re-transmitted". The `LABCALC` repair drill uses this rule.
 - **Lab card lesson:** plain parity can flag a bad character, but block checksums with ACK and NAK let two computers repair line noise automatically.
 
 ### H03: Hayes Stack Smartmodem (1981)
@@ -80,6 +81,7 @@ Each row carries a stable ID (`H01` through `H16`). Automated checks verify that
 ### H15: HTTP/0.9 and HTTP/1.0 (1990 to 1996)
 - T. Berners-Lee, R. Fielding and H. Frystyk, RFC 1945, "Hypertext Transfer Protocol -- HTTP/1.0," May 1996 ([RFC 1945](https://www.rfc-editor.org/rfc/rfc1945.txt)).
 - Verified facts: reflects common usage of the World-Wide Web global information initiative since 1990, documenting the transition from simple HTTP/0.9 `GET` requests to HTTP/1.0 requests and headers.
+- An HTTP/0.9 Simple-Response is only the entity body, with no status line or headers; an HTTP/1.0 Full-Response begins with a Status-Line (RFC 1945 sections 4.1 and 6). The [1991 W3 description](https://www.w3.org/Protocols/HTTP/AsImplemented.html) adds that an error reply can be told from a good one only by reading its text.
 - **Lab card lesson:** a tiny plain-text `GET` request let any computer fetch hypertext across the world without proprietary BBS menus.
 
 ## Leg 5: the last analog modems, 1994 to 2000

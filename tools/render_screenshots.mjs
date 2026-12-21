@@ -245,7 +245,7 @@ async function captureAll() {
   const code = fs.readFileSync(path.join(SRC_DIR, "BAUDTRAIL.bas"), "utf8");
 
   const vfsDir = fs.mkdtempSync(path.join(os.tmpdir(), "baudtrail-shot-"));
-  for (const f of ["NODES.TXT", "CARDS.TXT", "EVENTS.TXT", "STORY.TXT", "SECRETS.TXT"]) {
+  for (const f of ["NODES.TXT", "CARDS.TXT", "EVENTS.TXT", "STORY.TXT", "SECRETS.TXT", "PAGES.TXT"]) {
     fs.copyFileSync(path.join(SRC_DIR, f), path.join(vfsDir, f));
   }
 
@@ -455,7 +455,7 @@ async function captureAll() {
   chars.fill(" "); styles.fill(0); dispState.graphics = false;
   tty.textWindow = { left: 0, width: 40, top: 0, height: 24 };
   cx = 0; cy = 0;
-  const calcInputs = ["3", "A", "", "5"];
+  const calcInputs = ["3", "A", "", "6"];
   let calcIdx = 0;
   const origReadLine = tty.readLine;
   tty.readLine = (callback, prompt) => {
@@ -463,7 +463,7 @@ async function captureAll() {
     if (prompt && prompt.includes("[PRESS RETURN]") && !shots["06-labcalc.png"]) {
       shots["06-labcalc.png"] = { snap: snapshot(), theme: "amber" };
     }
-    const r = calcIdx < calcInputs.length ? calcInputs[calcIdx++] : "5";
+    const r = calcIdx < calcInputs.length ? calcInputs[calcIdx++] : "6";
     tty.writeString(r + "\r");
     setImmediate(() => callback(r));
   };
