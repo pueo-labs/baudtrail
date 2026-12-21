@@ -2,7 +2,7 @@
 // Full build and verification pipeline for baudtrail.
 // 1. Verifies history citations, DOS 3.3 data safety and pure ASCII.
 // 2. Runs the Applesoft language-rule auditor (tools/AUDIT.bas) via pinned jsbasic.
-// 3. Runs all Applesoft unit tests, E2E playthroughs, hub and storage fault tests via pinned jsbasic.
+// 3. Runs all Applesoft unit tests, E2E playthroughs, hub, balance, junk-input and storage fault tests via pinned jsbasic.
 //    Steps 1 to 3 are independent and run side by side.
 // 4. Tokenizes all Applesoft sources and packs build/baudtrail.dsk via pinned AppleCommander 16.0.
 // 5. Enforces the 24 KB tokenized RAM budget and verifies bit-for-bit deterministic disk rebuilds.
@@ -117,12 +117,14 @@ function sha256File(filePath) {
 
 const skipChecks = process.argv.includes("--skip-checks");
 if (!skipChecks) {
-  console.log("=== Steps 1 to 3: data checks, language audit, unit, playthrough, hub and storage tests ===");
+  console.log("=== Steps 1 to 3: data checks, language audit, unit, playthrough, hub, balance, junk-input and storage tests ===");
   await runChecks([
     ["tools/verify_history.mjs"],
     ["tools/run_audit.mjs"],
     ["tools/run_tests.mjs"],
     ["tools/test_hub.mjs"],
+    ["tools/test_balance.mjs"],
+    ...["0", "1", "2", "3"].map((lane) => ["tools/test_fuzz.mjs", lane]),
     ...["states-host", "states-rom", "cuts-0", "cuts-1", "cuts-2", "cuts-3", "faults"].map((part) => ["tools/test_storage.mjs", part])
   ]);
 }

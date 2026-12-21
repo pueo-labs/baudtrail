@@ -11,6 +11,8 @@ const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..
 const SRC_DIR = path.join(REPO_ROOT, "src");
 const BAUDTRAIL_BAS = path.join(SRC_DIR, "BAUDTRAIL.bas");
 
+const compiled = new Map();
+
 export function makeTempDiskDir() {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "baudtrail-vfs-"));
   for (const fname of ["NODES.TXT", "CARDS.TXT", "EVENTS.TXT", "STORY.TXT", "SECRETS.TXT", "PAGES.TXT"]) {
@@ -70,6 +72,8 @@ export async function playScripted(vfsDir, strategyFn, options = {}) {
           val = encodeURIComponent(torn);
         }
       }
+      // The interpreter "saves" a file on every CLOSE, even after a read. Skip those.
+      if (!powerCut && mem.get(key) === String(val)) return;
       mem.set(key, String(val));
       if (key.startsWith(PREFIX)) {
         const p = path.join(vfsDir, key.slice(PREFIX.length));
@@ -87,19 +91,25 @@ export async function playScripted(vfsDir, strategyFn, options = {}) {
   };
 
   let cx = 0; let cy = 0;
+  // Text printed since the last prompt that was cleared or scrolled away before
+  // the player got a chance to read it.
+  let fresh = [""]; const unread = new Set();
+  const lose = (lines) => lines.filter((l) => l.trim()).forEach((l) => unread.add(l));
   const textWindow = { left: 0, width: 40, top: 0, height: 24 };
   const tty = {
     TEXT_STYLE_NORMAL: 0, TEXT_STYLE_INVERSE: 1, TEXT_STYLE_FLASH: 2,
     autoScroll: true, textWindow,
     reset() { cx = 0; cy = 0; },
-    clearScreen() { cx = 0; cy = 0; out += "\n"; },
+    clearScreen() { cx = 0; cy = 0; out += "\n"; lose(fresh); fresh = [""]; },
     clearEOL() {}, clearEOS() {}, setFirmwareActive() {},
     isFirmwareActive() { return false; }, isAltCharset() { return false; },
     scrollScreen() {}, setTextStyle() {}, cursorDown() {}, cursorLeft() {},
     cursorUp() {}, cursorRight() {},
     writeChar(c) {
-      if (c === "\r") { out += "\n"; cx = 0; cy = Math.min(23, cy + 1); }
-      else if (c.charCodeAt(0) !== 7) { out += c; cx += 1; }
+      if (c === "\r") { out += "\n"; cx = 0; cy = Math.min(23, cy + 1); fresh.push(""); }
+      else if (c.charCodeAt(0) !== 7) { out += c; cx += 1; fresh[fresh.length - 1] += c; }
+      const rows = 24 - tty.textWindow.top;
+      if (fresh.length > rows) lose(fresh.splice(0, fresh.length - rows));
     },
     writeString(s) { for (let i = 0; i < s.length; i += 1) tty.writeChar(s.charAt(i)); },
     getScreenSize() { return { width: 40, height: 24 }; },
@@ -111,7 +121,9 @@ export async function playScripted(vfsDir, strategyFn, options = {}) {
       if (prompt) tty.writeString(prompt);
       const reply = strategyFn(prompt || "", out);
       if (reply === undefined) { powerOff(); return; }
+      fresh = [""];
       tty.writeString(reply + "\r");
+      fresh = [""]; // The echoed reply is the player's own text
       setImmediate(() => callback(reply));
     },
     readChar(callback) {
@@ -130,17 +142,27 @@ export async function playScripted(vfsDir, strategyFn, options = {}) {
   const display = { state: { graphics: false, full: true, page1: true, lores: true }, hires_plotting_page: 1, setState() {}, getState() { return { ...this.state }; } };
   class StubXHR { open() {} send() { this.status = 404; this.responseText = ""; } }
 
-  const sandbox = {
+  // Parsing is most of a game's run time, so each worker process parses a program once.
+  // program.init() rebuilds all BASIC state, and the disk and screen are new each game.
+  // Games in one process must therefore run one after another.
+  const cacheKey = `${options.romResume ? "rom" : "host"}\n${code}`;
+  const cached = options.noCache ? undefined : compiled.get(cacheKey);
+  const sandbox = cached ? cached.sandbox : {
     console, setTimeout: (fn, ms, ...r) => (!ms ? setImmediate(fn, ...r) : setTimeout(fn, ms, ...r)),
     clearTimeout, Math, Date, Number, String, Array, Object, RegExp, Error,
     encodeURIComponent, decodeURIComponent, XMLHttpRequest: StubXHR, window: { localStorage: storage }
   };
-  sandbox.self = sandbox; sandbox.globalThis = sandbox;
-  const ctx = vm.createContext(sandbox);
-  vm.runInContext(basicCode, ctx);
-  vm.runInContext(dosCode, ctx);
+  if (cached) {
+    sandbox.window.localStorage = storage;
+  } else {
+    sandbox.self = sandbox; sandbox.globalThis = sandbox;
+    const ctx = vm.createContext(sandbox);
+    vm.runInContext(basicCode, ctx);
+    vm.runInContext(dosCode, ctx);
+  }
   const dos = new sandbox.DOS(tty);
-  const program = sandbox.basic.compile(code);
+  const program = cached ? cached.program : sandbox.basic.compile(code);
+  if (!cached && !options.noCache) compiled.set(cacheKey, { sandbox, program });
   program.init({ tty, hires, hires2: hires, lores, display, paddle: () => 0 });
 
   return await new Promise((resolve) => {
@@ -149,7 +171,7 @@ export async function playScripted(vfsDir, strategyFn, options = {}) {
     function finish(ok, error = null) {
       if (done) return;
       done = true; dos.reset();
-      resolve({ ok, error, output: out, steps, loresDraws });
+      resolve({ ok, error, output: out, steps, loresDraws, unread: [...unread] });
     }
     function driver() {
       if (done) return;
