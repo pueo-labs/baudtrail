@@ -107,6 +107,7 @@ Toolchain pins:
 - [docs/design.md](docs/design.md): gameplay systems, modern features and DOS 3.3 data schemas.
 - [docs/lore.md](docs/lore.md): the Signal of Room 204 cast, chapter arc and reactive epilogues (FICTION).
 - [docs/classroom-guide.md](docs/classroom-guide.md): 40-minute teacher lesson outline, chalkboard seeds and `LIST` exercises.
+- [docs/learning-check.md](docs/learning-check.md): before-and-after questions, scoring key and 2026 CSTA standards fit.
 - [docs/playtests.md](docs/playtests.md): protocol and log for real-hardware and first-time-player sessions.
 - [docs/history.md](docs/history.md): every historical fact the game states (`H01` through `H16`), with its source.
 - [docs/research.md](docs/research.md): Apple IIe hardware facts, memory budget and toolchain pins.
