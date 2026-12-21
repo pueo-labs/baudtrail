@@ -41,7 +41,7 @@ for (const lane of lanes) {
         if (steps > 220) return undefined;
         let reply = JUNK[pick(JUNK.length)];
         if (pick(3) < care) {
-          reply = prompt.includes("SELECT") ? (labcalc ? String(1 + pick(5)) : "1")
+          reply = prompt.includes("SELECT") ? (labcalc ? String(1 + pick(6)) : "1")
             : prompt.includes("(C/S)") ? "C" : prompt.includes("BUY") ? "0" : String(1 + pick(3));
         }
         trail = [...trail.slice(-3), `${prompt.trim()}${reply.slice(0, 12)}`];

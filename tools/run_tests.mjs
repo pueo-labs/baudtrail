@@ -270,7 +270,7 @@ console.log("\n=== E2E #4: Standalone LABCALC Disk Utility ===");
   const res = await runBas({
     sourcePath: path.join(SRC_DIR, "LABCALC.bas"),
     vfsDir: SRC_DIR,
-    inputs: ["1", "2000", "", "2", "2000", "", "3", "A", "", "4", "2000", "2", "", "6"]
+    inputs: ["1", "2000", "", "2", "2000", "", "3", "A", "", "4", "2000", "2", "", "7"]
   });
   assert(res.ok && res.output.includes("LABCALC CLOSED."), "LABCALC ran all 4 calculators and exited cleanly");
   assert(res.output.includes("2400 V.22BIS"), "LABCALC speed table includes V.22bis 2400 bit/s");

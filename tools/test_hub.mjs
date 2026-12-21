@@ -92,7 +92,7 @@ async function drill(actions) {
   let menus = 0;
   try {
     const r = await playScripted(dir, (prompt) => {
-      if (prompt.includes("SELECT (1-6")) { menus += 1; return menus === 1 ? "5" : "6"; }
+      if (prompt.includes("SELECT (1-7")) { menus += 1; return menus === 1 ? "5" : "7"; }
       if (prompt.includes("DRILL ACTION")) return queue.shift() ?? "K";
       return "";
     }, { program: path.join(REPO_ROOT, "src", "LABCALC.bas") });
@@ -112,6 +112,29 @@ const same = d1.out.split("BLK 09 SENT ... NO ACK HEARD").length === 3;
 assert(same && !/LOST ACK|DUPLICATE/i.test(d1.out), "Both faults look alike and the drill does not name the answer");
 const wide = [check, skip, retry, raw, clean, worse].flatMap((r) => r.text.split("\n")).concat(d1.out.split("\n"), d2.out.split("\n")).filter((l) => l.length > 39);
 assert(wide.length === 0, `Hub and drill screens fit 39 columns ${wide.slice(0, 3).join(" / ")}`);
+
+console.log("=== LABCALC block size lab ===");
+{
+  const SIZES = [32, 64, 128, 256, 512, 1024];
+  const expected = (size, oneIn) => {
+    const cost = Math.ceil(2048 / size) * (size + 4);
+    return Math.round(cost / (1 - 1 / oneIn) ** (size + 4));
+  };
+  const dir = makeTempDiskDir();
+  let menus = 0;
+  const queue = [...SIZES, 0, ...SIZES, 4, 0].map(String);
+  const r = await playScripted(dir, (p) => {
+    if (p.includes("SELECT (1-7")) { menus += 1; return menus === 1 ? "6" : "7"; }
+    return p.includes("SIZE 8-2048") ? queue.shift() : "";
+  }, { program: path.join(REPO_ROOT, "src", "LABCALC.bas") });
+  fs.rmSync(dir, { recursive: true, force: true });
+  const got = [...r.output.matchAll(/AVERAGE SENT (\d+)/g)].map((m) => +m[1]);
+  const want = [20000, 1000].flatMap((n) => SIZES.map((s) => expected(s, n)));
+  assert(r.ok && String(got) === String(want), `Average bytes sent match an independent calculation (${got})`);
+  assert(r.output.includes("YOUR BEST SIZE: QUIET 256  NOISY 64"), "The best block is smaller on the noisy line");
+  const long = r.output.split("\n").filter((l) => l.length > 39);
+  assert(long.length === 0 && r.unread.length === 0, `Block size screens fit and stay readable ${[...long, ...r.unread].slice(0, 3).join(" / ")}`);
+}
 
 console.log("=== Empty answers ===");
 {
