@@ -5,7 +5,7 @@ Five short questions to ask before and after play. They use situations the game 
 ## How to run it
 
 1. Give half the class Form A first and half Form B. Five minutes, no hints.
-2. Play two runs on one seed and the `LABCALC` repair drill ([classroom guide](classroom-guide.md)). Discuss the post-mortem ledger.
+2. Play two runs on one seed and the `LABCALC` repair drill and block size lab ([classroom guide](classroom-guide.md)). Discuss the post-mortem ledger.
 3. Give each student the other form. Swapping forms keeps one form being easier from looking like learning.
 4. Score each answer 0, 1 or 2 with the key. Write only class totals in [playtests.md](playtests.md): no names, initials or individual scores.
 
@@ -45,5 +45,5 @@ From the [2026 CSTA PK-12 Computer Science Standards](https://csteachers.org/pk1
 
 | Standard | Where it is practiced | What is missing |
 |---|---|---|
-| MS-SYS-NT-34: "Model how information in a network is broken down into packets, transmitted between devices, and reassembled." | 16-block transfers, line noise and resends in the game; block planner, bits on the wire and repair drill in `LABCALC` | Blocks travel in order over one call. The game does not show packets taking separate paths or arriving out of order |
+| MS-SYS-NT-34: "Model how information in a network is broken down into packets, transmitted between devices, and reassembled." | 16-block transfers, line noise and resends in the game; block planner, bits on the wire, repair drill and block size lab in `LABCALC` | Blocks travel in order over one call. The game does not show packets taking separate paths or arriving out of order |
 | MS-SYS-NT-35: "Explain how the resilience of the internet depends on interconnected devices and their roles and functions within the network." | Choosing between direct, relay and local routes | Weak fit. No device fails and no traffic reroutes around it |

@@ -89,6 +89,12 @@ Emulator and real-hardware playtests happen locally with the tester's own ROMs a
 
 **Exit:** a teacher can run it without help from the authors, and no page claims a learning result before one is recorded.
 
+## Wave 11: design a protocol choice yourself [DONE]
+
+- `LABCALC` `[6]` block size lab: pick any block size, see the extra bytes and the resends it causes, and find that a quiet line and a noisy line want different answers.
+
+**Exit:** the averages match an independent calculation, and the best standard size is 256 on the quiet line and 64 on the noisy one.
+
 ## Wave 6 (Stage 5): lab playtest and real Apple IIe run [NEXT]
 
 Needs people and hardware, so it cannot be closed by CI. Protocol: [docs/playtests.md](docs/playtests.md).

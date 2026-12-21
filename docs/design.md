@@ -87,7 +87,7 @@ Numbered cleanly by functional blocks so a student typing `LIST 1000-1999` can r
 - `9800-9992`: Interactive Hayes AT Command Bench (`AT`, `ATI`, `ATDT`, `AT*70`, `ATH`, `CALC`, `HELP` and secret phrases).
 
 Companion disk and local tooling:
-- `src/LABCALC.bas` (`RUN LABCALC`): standalone Applesoft telecom lab tool with an 8N1 baud table (including V.22bis 2400), XMODEM 128-byte packet planner, ASCII 8N1 LSB-first serial wire inspector, long-distance quarter estimator and block repair drill. The drill shows the same terminal line for a rejected block and for a stored block whose ACK was lost, then compares blocks held and copy percent before and after.
+- `src/LABCALC.bas` (`RUN LABCALC`): standalone Applesoft telecom lab tool with an 8N1 baud table (including V.22bis 2400), XMODEM 128-byte packet planner, ASCII 8N1 LSB-first serial wire inspector, long-distance quarter estimator, block repair drill and block size lab (average bytes sent for any block size on a quiet and a noisy line). The drill shows the same terminal line for a rejected block and for a stored block whose ACK was lost, then compares blocks held and copy percent before and after.
 - `tools/lab_crt.html` + `tools/serve_crt.mjs` (local tooling only, localhost `127.0.0.1`): browser CRT runner executing unmodified `src/BAUDTRAIL.bas` on pinned `jsbasic` with Green P31 / Amber P3 / Paper P4 phosphor themes, 3 period fonts (Apple IIe 40-Col, TI Silent 700 Thermal, Bold Lab CRT), scanlines, procedural WebAudio modem SFX (DTMF, Bell 103, V.32/V.90 training burst, 480+620 Hz busy signal, static) and an offline Echo-II formant retro computer voice.
 
 ## DOS 3.3 data file schemas

@@ -455,7 +455,7 @@ async function captureAll() {
   chars.fill(" "); styles.fill(0); dispState.graphics = false;
   tty.textWindow = { left: 0, width: 40, top: 0, height: 24 };
   cx = 0; cy = 0;
-  const calcInputs = ["3", "A", "", "6"];
+  const calcInputs = ["3", "A", "", "7"];
   let calcIdx = 0;
   const origReadLine = tty.readLine;
   tty.readLine = (callback, prompt) => {
@@ -463,7 +463,7 @@ async function captureAll() {
     if (prompt && prompt.includes("[PRESS RETURN]") && !shots["06-labcalc.png"]) {
       shots["06-labcalc.png"] = { snap: snapshot(), theme: "amber" };
     }
-    const r = calcIdx < calcInputs.length ? calcInputs[calcIdx++] : "6";
+    const r = calcIdx < calcInputs.length ? calcInputs[calcIdx++] : "7";
     tty.writeString(r + "\r");
     setImmediate(() => callback(r));
   };

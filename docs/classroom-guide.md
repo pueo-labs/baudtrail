@@ -34,4 +34,5 @@ Because both `BAUDTRAIL` and `LABCALC` are plain, student-readable Applesoft BAS
 2. **Inspect 8N1 wire framing:** `RUN LABCALC`, pick `[3] ASCII 8N1 SERIAL WIRE VIEWER`, then `LIST 3000-3150`. Have students verify why sending 1 ASCII character takes 10 bits on an asynchronous serial line (1 start bit + 8 data bits LSB-first + 1 stop bit).
 3. **Audit a modification:** Have students make a small edit to a copy of `LABCALC`, save it to a scratch disk, and `RUN AUDIT` to verify their code obeys the pure-Applesoft language rules.
 4. **Find it or fix it:** `RUN LABCALC`, pick `[5] BLOCK REPAIR DRILL`. Let students play both faults, then ask why the two copies ended as they did. Do not explain first.
-5. **Read the primary sources:** Pair each unlocked Lab Card ID (`H01` through `H16`) with its full citation in [docs/history.md](history.md).
+5. **Design the protocol:** `RUN LABCALC`, pick `[6] BLOCK SIZE LAB`. Pairs race to the lowest average on the quiet line, then the noisy one, and explain why one size does not win both. `LIST 6000-6250` shows the arithmetic. Extension: change `1000` in line 6030 and predict the new best size before running it.
+6. **Read the primary sources:** Pair each unlocked Lab Card ID (`H01` through `H16`) with its full citation in [docs/history.md](history.md).
