@@ -69,6 +69,13 @@ Emulator and real-hardware playtests happen locally with the tester's own ROMs a
 
 **Exit:** in seeded play, brute force never finishes, adapting to the budget finishes at least 80% of games, and repeating one route clearly trails it.
 
+## Wave 8: play by opening one file [DONE]
+
+- `baudtrail-play.html`: the unmodified game source, the pinned interpreter and the CRT player in one file that opens from disk, offline.
+- The 40-column screen is mirrored as text for screen readers.
+
+**Exit:** a real browser opens the file from disk, starts a seeded run, keeps the logbook after a reload and makes no network request.
+
 ## Wave 6 (Stage 5): lab playtest and real Apple IIe run [NEXT]
 
 Needs people and hardware, so it cannot be closed by CI. Protocol: [docs/playtests.md](docs/playtests.md).

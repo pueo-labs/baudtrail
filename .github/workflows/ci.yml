@@ -44,3 +44,10 @@ jobs:
           name: baudtrail-dos33-disk
           path: build/baudtrail.dsk
           if-no-files-found: error
+
+      - name: Upload one-file browser version
+        uses: actions/upload-artifact@v7
+        with:
+          name: baudtrail-play
+          path: build/baudtrail-play.html
+          if-no-files-found: error

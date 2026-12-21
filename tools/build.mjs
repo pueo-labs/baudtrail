@@ -5,7 +5,8 @@
 // 3. Runs all Applesoft unit tests, E2E playthroughs, hub, balance, junk-input and storage fault tests via pinned jsbasic.
 //    Steps 1 to 3 are independent and run side by side.
 // 4. Tokenizes all Applesoft sources and packs build/baudtrail.dsk via pinned AppleCommander 16.0.
-// 5. Enforces the 24 KB tokenized RAM budget and verifies bit-for-bit deterministic disk rebuilds.
+// 5. Builds and smoke-tests build/baudtrail-play.html, the one-file browser version.
+// 6. Enforces the 24 KB tokenized RAM budget and verifies bit-for-bit deterministic disk rebuilds.
 
 import crypto from "node:crypto";
 import fs from "node:fs";
@@ -176,3 +177,10 @@ if (hash1 !== hash2) {
 }
 console.log(`Bit-for-bit determinism verified: SHA-256 ${hash1}`);
 console.log(`Disk image ready: ${path.relative(REPO_ROOT, dskMain)} (${fs.statSync(dskMain).size} bytes)`);
+
+console.log("\n=== Step 5: One-file browser version ===");
+for (const script of ["tools/build_player.mjs", "tools/test_player.mjs"]) {
+  const { code, output } = await runNodeScript([script]);
+  process.stdout.write(output);
+  if (code !== 0) process.exit(1);
+}

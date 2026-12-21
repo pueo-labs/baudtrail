@@ -5,6 +5,8 @@
 
 **The computer lab has one phone line, a 300-baud modem and forty minutes until the bell.** baudtrail is a trail and network-strategy game for the school computer lab, written in 100% Applesoft BASIC for the enhanced Apple IIe. You carry the club newsletter (`CLUB.TXT`) across the country and across the years, from a hobbyist bulletin board in 1978 to FidoNet store-and-forward in 1984, 9600 bit/s error-correcting modems in 1988, the public release of the web's software in 1993 and V.90 56k modems in 1998. Budget your quarters for long distance, survive busy signals and line noise, and learn why protocols, routing and faster modems mattered. Every historical fact on screen is sourced in [docs/history.md](docs/history.md).
 
+**Play it now:** download `baudtrail-play.html` from the [latest release](https://github.com/pueo-labs/baudtrail/releases/latest) and open it in a browser. It is one file: no install, no server, no emulator, no Apple ROM and no network access. It runs the same Applesoft source as the floppy.
+
 ```
 > be Applesoft
 > mostly floating point, line numbers, and GOSUB
@@ -65,7 +67,9 @@ An enhanced Apple IIe (65C02 at about 1.02 MHz) with 64K of RAM and one Disk II 
 
 Grab `baudtrail.dsk` from the [latest release](https://github.com/pueo-labs/baudtrail/releases/latest) or build it deterministically from source. The 140K DOS 3.3 data disk holds three tokenized Applesoft programs (`BAUDTRAIL`, `LABCALC` and `AUDIT`) plus six text data files (`NODES.TXT`, `CARDS.TXT`, `EVENTS.TXT`, `STORY.TXT`, `SECRETS.TXT`, `PAGES.TXT`). To play on an emulator or real IIe, boot your own DOS 3.3 system disk, insert the baudtrail disk and type `RUN BAUDTRAIL` (or `RUN LABCALC`). Disk images are built, never committed.
 
-To play locally in a browser with no Apple ROMs (tooling only, runs unmodified `src/BAUDTRAIL.bas` on pinned `jsbasic` with selectable Green P31 / Amber P3 / Paper P4 phosphor, 3 period fonts, scanlines, procedural WebAudio DTMF/Bell 103/V.90 modem SFX and an offline Echo-II formant retro computer voice):
+`baudtrail-play.html` holds the player below, the game source and the pinned interpreter in one file. Its page policy blocks network requests, and the logbook stays in that browser on that computer. The screen is also exposed as plain text for screen readers; no screen reader user has tested it yet.
+
+To run the same player from a source checkout (tooling only, runs unmodified `src/BAUDTRAIL.bas` on pinned `jsbasic` with selectable Green P31 / Amber P3 / Paper P4 phosphor, 3 period fonts, scanlines, procedural WebAudio DTMF/Bell 103/V.90 modem SFX and an offline Echo-II formant retro computer voice):
 
 ```bash
 node tools/serve_crt.mjs
@@ -88,6 +92,8 @@ Individual tools:
 - `node tools/test_balance.mjs` (no dilemma or route may be one-sided; seeded play must reward adapting to the budget)
 - `node tools/test_fuzz.mjs [lane]` (junk answers at every prompt: no crash, no overlong line, no text wiped before it can be read)
 - `node tools/test_storage.mjs [section]` (old save formats, damaged files, disk errors and a power cut at every byte of a save or logbook write; host results, not real floppy results)
+- `node tools/build_player.mjs` (packs the one-file browser version into `build/`)
+- `node tools/test_player.mjs` (opens that file from disk in headless Chrome or Edge, starts a run, reopens it and checks that nothing touched the network)
 - `node tools/render_screenshots.mjs` (regenerates the phosphor CRT screenshots in `docs/screenshots/` directly from live execution)
 
 Toolchain pins:
