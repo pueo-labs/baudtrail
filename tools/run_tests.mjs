@@ -163,7 +163,7 @@ console.log("\n=== E2E #2: Full 5-Leg Strategic Victory ===");
     assert(res.output.includes("ROOM 204 LORE & QUICK STRATEGY CARD"), "Opened Main Menu Lore & Strategy Card");
     assert(res.output.includes("CH 1 - DESK 3 NOTEBOOK (1978 FICTION)"), "Displayed Room 204 story chapter from STORY.TXT");
     assert(res.output.includes("SYSOP TACTICAL CARD - SEED 1978"), "Opened inline ? Sysop Tactical Card on route screen");
-    assert(res.output.includes("MODEM OVERHEAD:"), "Displayed modem overhead preview before route choice");
+    assert(res.output.includes("PRICES INCLUDE 2QT 4M FOR YOUR MODEM"), "Route prices say what the modem adds");
     assert(res.output.includes("[CLEAN STREAK X"), "Triggered Clean Streak momentum bonus");
     assert(res.output.includes("CARRIER COMPLETE - PACIFIC GATEWAY!"), "Reached Pacific Gateway victory screen");
     assert(res.output.includes("PERFECT ARCHIVE (1998 FICTION)"), "Displayed reactive Perfect Archive story epilogue");

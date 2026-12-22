@@ -82,6 +82,7 @@ try {
   await answer("1"); await until("\nSEED:"); await answer("1978");
   await until("ROLE (1-3)"); await answer("2");
   await until("MODE (1-3)"); await answer("3");
+  await until("FIRST RUNS OFTEN FAIL"); await answer("");
   const route = await until("CHOOSE ROUTE");
   assert(route.includes("QT:22 MN:40") && route.includes("SD:1978"), "Starts a seeded run and exposes the screen as text for screen readers");
   assert(await evaluate('document.activeElement.id') === "cmdInput", "After an answer the keyboard is still in the answer box");

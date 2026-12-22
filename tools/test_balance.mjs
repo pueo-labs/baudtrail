@@ -65,6 +65,23 @@ function checkLedger(out, legStart, where) {
   ledgers.checked += 1;
   if (!right) ledgers.wrong.push(`${where}: ${JSON.stringify(rows)} from ${legStart}, ${cause}`);
 }
+// What the screen promises must be what happens: route prices, and what an event changed.
+const promises = { prices: 0, events: 0, wrong: [] };
+function checkPromises(out, where) {
+  for (const m of out.matchAll(/CHOOSE ROUTE \(1-3\/\?\): (\d)\n[\s\S]*?PAID (\d+)QT AND (\d+)M\.([\s\S]*?)BLK 1-4/g)) {
+    const menu = out.slice(0, m.index);
+    const row = menu.slice(menu.lastIndexOf(` [${m[1]}] `)).match(/\n {5}(\d+)QT (\d+)M/);
+    const modem = m[4].match(/TRANSFER COST: (\d+)QT {2}(\d+) MIN/) || [0, 0, 0];
+    promises.prices += 1;
+    if (+row[1] !== +m[2] + +modem[1] || +row[2] !== +m[3] + +modem[2]) promises.wrong.push(`${where} price ${row[0].trim()}`);
+  }
+  const hud = "QT:(-?\\d+) MN:(-?\\d+) PT:(-?\\d+) COPY:(\\d+)%[^\\n]*\\n";
+  for (const m of out.matchAll(new RegExp(`${hud}(?:(?!QT:)[\\s\\S])*?CHANGED - QT (-?\\d+) {2}MN (-?\\d+) {2}PT (-?\\d+) {2}COPY (-?\\d+)%(?:(?!QT:|CARRIER LOST)[\\s\\S])*${hud}`, "g"))) {
+    const n = m.slice(1).map(Number);
+    promises.events += 1;
+    if ([0, 1, 2, 3].some((i) => n[i] + n[i + 4] !== n[i + 8])) promises.wrong.push(`${where} event ${n}`);
+  }
+}
 const wins = {};
 for (const [name, habit] of Object.entries(HABITS)) {
   wins[name] = 0;
@@ -94,6 +111,7 @@ for (const [name, habit] of Object.entries(HABITS)) {
       return "";
     });
     if (/COPY:(10[1-9]|1[1-9]\d)%/.test(res.output)) assert(false, `${name}, seed ${1 + k * 331}: HUD shows more than 100% copy`);
+    checkPromises(res.output, `${name}, seed ${1 + k * 331}`);
     if (!res.ok) assert(false, `${name}, seed ${1 + k * 331}: ${res.error}`);
     if (res.output.includes("CARRIER COMPLETE - PACIFIC GATEWAY!")) {
       wins[name] += 1;
@@ -107,6 +125,7 @@ for (const [name, habit] of Object.entries(HABITS)) {
 }
 console.log(`Wins in ${SEEDS} seeded games: ${Object.entries(wins).map(([n, w]) => `${n} ${w}`).join(", ")}`);
 assert(ledgers.checked > SEEDS && ledgers.wrong.length === 0, `The ledger adds up in all ${ledgers.checked} lost games ${ledgers.wrong.slice(0, 3).join(" | ")}`);
+assert(promises.prices > 100 && promises.events > 100 && promises.wrong.length === 0, `Route prices and event changes match what happened (${promises.prices} prices, ${promises.events} events) ${promises.wrong.slice(0, 3).join(" | ")}`);
 assert(wins["brute force"] === 0, "Brute force never finishes");
 assert(wins["adapts to budget"] >= SEEDS * 0.8, "Adapting to the budget finishes at least 80% of games");
 assert(wins["adapts to budget"] >= Math.max(wins["always relay"], wins["always careful"]) + 3, "Adapting clearly beats repeating one route");

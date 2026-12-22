@@ -36,19 +36,23 @@ School labs in the 1980s ran educational software on the Apple II, and much of i
 
 ## How it plays
 
-- **The Signal of Room 204 (FICTION).** Across five generations of Creekside High students, carry Marisol Vega's 1978 `CLUB.TXT` newsletter coast to coast while Mr. Takahashi watches the 40-minute bell and rival sysop "Tube-Sock" Terry taunts you from Oakridge Prep. Read the full cast and chapter arc in [docs/lore.md](docs/lore.md).
-- **Five eras (five legs).** 1978 hobbyist boards at 300 baud; 1984 store-and-forward relays; 1988 9600 bit/s modems with V.42/V.42bis; 1993 open web software and Mosaic; 1998-2000 V.34, V.90 and V.92 modems.
-- **Modern QoL in 40 columns.** Deterministic chalkboard seeds, dynamic per-leg Line Forecasts, pre-route modem overhead previews with `[!LOW]` bankruptcy/bell warnings, inline `?` Sysop Tactical Card, `[H]` Lore & Strategy Card, Clean Streak momentum bonuses (`STRK`), and plain-English shop perk tags.
-- **Three student roles (FICTION).** Play as the Wirehead (noise immunity and cheaper hardware), the Editor (extra quarters and clean-copy bonus) or the Night Owl (extra lab minutes and cheaper relays).
-- **Live transfer simulation, hub terminals & reactive epilogues.** Watch the 2,000-character newsletter crawl at 300 baud and fly at 56k, make live NAK/resend decisions to protect your Clean Streak, log into each decade's terminal UI (CBBS, FidoNet, V.42 backbone, HTTP/0.9, V.90 ISP), gamble on Terry's rival challenge, and unlock one of three integrity-driven story epilogues. At a hub, checking your copy shows the damage for free; only a clean resend repairs it.
-- **Real gear progression & emergency floppy swap.** Spend saved quarters on XMODEM software, a Hayes 1200 smart modem, a `*70` call-waiting blocker, V.32 9600, V.42/V.42bis error control and compression, and V.34/V.90 upgrades.
-- **Period-accurate SFX, retro voice cues & pop-culture Easter Eggs.** Toggle 3 audio modes inside `BAUDTRAIL` (`OFF`, 5-cue Apple IIe 1-bit `$C030` speaker SFX, or `SFX + RETRO VOICE CUES`). Discover 14 "if you know, you know" nods to classic 1980s and 1990s computing/telecom culture hidden in the AT Command Bench and secret Chalkboard Seeds (`SECRETS.TXT`).
-- **Interactive Hayes AT Command Bench & standalone `LABCALC`.** Practice `AT`, `ATI`, `ATDT`, `AT*70`, `ATH`, `CALC` and secret phrases from the main menu, or `RUN LABCALC` on the floppy for an 8N1 speed table, XMODEM 128-byte packet planner, ASCII serial wire bit inspector, long-distance toll estimator, a two-fault block repair drill, a block size lab where the best answer changes with the line noise, and a packet path drill where a second path helps only if it avoids the fault.
-- **Write your own dilemmas.** `RUN DILEMMA` asks for each line, refuses a choice that is never worse than the other, and puts the event in the game. It can check a classmate's file and put the original events back.
-- **Class codes.** Finishing shows a 10-letter code with the seed, role, mode, score and copy. `LABCALC` reads it back and catches any single wrong letter or swapped pair. It finds typing slips; it does not prove who played.
-- **Persistent disk Lab Logbook.** Unlock all 16 sourced Lab Cards into a 2-page Codex, earn 8 Sysop Merit Badges, receive a letter grade (`S` to `D`), record runs in the Hall of Sysops and save/resume mid-run when the class bell rings. Saves and the logbook each keep two checksummed copies, so an interrupted write falls back to the last complete one ([design](docs/design.md#save-and-logbook-store)).
-- **Sourced facts, labeled fiction.** Every lab card cites a verified primary or contemporary source ID (`H01` through `H16`) in [docs/history.md](docs/history.md). Invented people, clubs and boards are labeled `FICTION`.
-- **Instructive first failure.** One run fits a 40-minute class period. Trying to brute-force daytime long distance at 300 baud usually fails instructively, with a deadpan post-mortem and a preview of your static-scarred newsletter. A ledger then shows where that leg's quarters, minutes, patience and copy went, next to the fares you could have picked.
+You carry the club newsletter through five eras of modems, one leg per era. Four things can run out: quarters, minutes, patience and the text itself.
+
+1. **Pick a route.** The direct call is fast, costly and may be busy. The relay is cheap and slow. The careful route is the least noisy. The screen shows the full price and the risks first.
+2. **Send the file.** When static hits a block, pay to resend it or keep the damage.
+3. **Face an event.** Every choice gives something up, and the game shows what yours changed.
+4. **Stop at the hub, then shop.** Checking your copy finds damage. Only a clean resend repairs it. Better modems and error correction make the next era easier.
+
+A first run usually fails, on purpose. A ledger then shows where that leg's budget went and what the other routes would have cost. A run fits one class period.
+
+**Also on the disk**
+
+- **16 lab cards** of modem history, each with its source in [docs/history.md](docs/history.md). Invented people, clubs and boards are labeled `FICTION`; their story is in [docs/lore.md](docs/lore.md).
+- **`LABCALC`**: hands-on tools for speed tables, 128-byte blocks, bits on the wire and toll costs, plus three drills on repairing a block, choosing a block size and routing around a fault.
+- **`DILEMMA`**: students write their own events, check a classmate's file and put the originals back. It refuses a choice that is never worse than the other.
+- **Class play**: everyone who enters the same 4-digit seed, role and choices gets the same trip. Finishing shows a 10-letter code with the score, which `LABCALC` reads back. It catches typing slips, not cheating.
+- **Three roles, three pacing modes, eight badges** and a top-five board. Save between legs; an interrupted write falls back to the last complete copy ([design](docs/design.md#save-and-logbook-store)).
+- **A Hayes `AT` command bench**, optional speaker sounds and 14 hidden nods to the era.
 
 ## The language rule
 
@@ -65,7 +69,7 @@ An enhanced Apple IIe (65C02 at about 1.02 MHz) with 64K of RAM and one Disk II 
 
 - Applesoft program and variable space begins at `$0800`; DOS 3.3 occupies `$9600` to `$BFFF`; text and lo-res page 1 sits at `$0400` to `$07FF` ([Applesoft BASIC Programmer's Reference Manual, Volume 2, Appendix H](https://www.apple.asimov.net/documentation/programming/basic/49163108-Apple-II-Applesoft-BASIC-Programmer-s-Reference-Manual-Volume-2.pdf)).
 - Auxiliary memory on a 128K card is never used ([Apple IIe Technical Reference Manual](https://archive.org/details/Apple_IIe_Technical_Reference_Manual)).
-- With DOS 3.3 resident and no hi-res page in use, `$0801` to `$95FF` gives 36,863 bytes. The tokenized `BAUDTRAIL` program measures 24,473 bytes (inside the 24 KB / 24,576-byte budget), leaving 12,390 bytes free for variables, arrays and strings while chapters, lab cards, events, nodes, secrets and help pages stream from DOS 3.3 text files on disk.
+- With DOS 3.3 resident and no hi-res page in use, `$0801` to `$95FF` gives 36,863 bytes. The tokenized `BAUDTRAIL` program measures 24,464 bytes (inside the 24 KB / 24,576-byte budget), leaving 12,399 bytes free for variables, arrays and strings while chapters, lab cards, events, nodes, secrets and help pages stream from DOS 3.3 text files on disk.
 
 ## The disk, local CRT player and build
 
@@ -93,7 +97,7 @@ Individual tools:
 - `node tools/run_audit.mjs` (runs `tools/AUDIT.bas` on pinned `jsbasic` against all clean `.bas` files and 11 planted violation fixtures)
 - `node tools/run_tests.mjs` (runs Applesoft unit tests, scripted E2E playthroughs, 39-column layout checks and VFS security checks on pinned `jsbasic`)
 - `node tools/test_hub.mjs` (hub check, resend and keep from one frozen state, the HTTP/0.9 reply and every `LABCALC` drill, including all 309 one-letter slips and swaps of a class code)
-- `node tools/test_balance.mjs` (no dilemma or route may be one-sided; seeded play must reward adapting to the budget; the post-mortem ledger must add up in every lost game)
+- `node tools/test_balance.mjs` (no dilemma or route may be one-sided; seeded play must reward adapting to the budget; the post-mortem ledger must add up in every lost game; route prices and event results on screen must match what happens)
 - `node tools/test_dilemma.mjs` (one broken events file per rule, a written dilemma met in the game, restore, and a full or locked disk)
 - `node tools/test_fuzz.mjs [lane]` (junk answers at every prompt: no crash, no overlong line, no text wiped before it can be read)
 - `node tools/test_storage.mjs [section]` (old save formats, damaged files, disk errors and a power cut at every byte of a save or logbook write; host results, not real floppy results)
