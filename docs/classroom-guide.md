@@ -23,7 +23,7 @@ baudtrail is designed to fit inside a single 40-minute school computer lab perio
 1. Write one seed, one role and `LAB PERIOD` mode on the board. Same seed, role and choices give the same trip on every machine.
 2. **Practice, 12 minutes.** Everyone plays the seed once. Nobody shares routes.
 3. **Final, 20 minutes.** Everyone plays the same seed again. Only this score counts.
-4. **Rank by** score, then copy percent, then minutes left. Read them from the victory screen, since the Hall of Sysops on each floppy may hold older runs.
+4. **Rank by** score, then copy percent, then minutes left. Read them from the victory screen, since the Hall of Sysops on each floppy may hold older runs. A class code read by `LABCALC` `[8]` carries the score and copy percent, but not the minutes.
 5. **Debrief, 8 minutes.** The winner and one player who stopped early each name the decision that mattered most.
 
 ## Hands-on Applesoft `LIST` exercises
@@ -35,4 +35,6 @@ Because both `BAUDTRAIL` and `LABCALC` are plain, student-readable Applesoft BAS
 3. **Audit a modification:** Have students make a small edit to a copy of `LABCALC`, save it to a scratch disk, and `RUN AUDIT` to verify their code obeys the pure-Applesoft language rules.
 4. **Find it or fix it:** `RUN LABCALC`, pick `[5] BLOCK REPAIR DRILL`. Let students play both faults, then ask why the two copies ended as they did. Do not explain first.
 5. **Design the protocol:** `RUN LABCALC`, pick `[6] BLOCK SIZE LAB`. Pairs race to the lowest average on the quiet line, then the noisy one, and explain why one size does not win both. `LIST 6000-6250` shows the arithmetic. Extension: change `1000` in line 6030 and predict the new best size before running it.
-6. **Read the primary sources:** Pair each unlocked Lab Card ID (`H01` through `H16`) with its full citation in [docs/history.md](history.md).
+6. **Send it another way:** `RUN LABCALC`, pick `[7] PACKET PATH DRILL`. Ask why path B saved only one of the two notes, and what they would build so that it saves both.
+7. **Write a dilemma:** `RUN DILEMMA`, pick `[2]`. Pairs write one trade-off from their own school day, choose `[A]` so every run meets it, and swap floppies. The program refuses a choice that is never worse, which is the whole design lesson. Use a copy of the disk; option `[3]` puts the original events back.
+8. **Read the primary sources:** Pair each unlocked Lab Card ID (`H01` through `H16`) with its full citation in [docs/history.md](history.md).

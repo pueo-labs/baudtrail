@@ -95,6 +95,16 @@ Emulator and real-hardware playtests happen locally with the tester's own ROMs a
 
 **Exit:** the averages match an independent calculation, and the best standard size is 256 on the quiet line and 64 on the noisy one.
 
+## Wave 12: packets, authors and codes [DONE]
+
+- `LABCALC` `[7]` packet path drill: packets arrive out of order with one missing, and a second path helps only when it avoids the fault ([issue 11](https://github.com/pueo-labs/baudtrail/issues/11)).
+- `DILEMMA`: students write, check and restore lab events ([issue 12](https://github.com/pueo-labs/baudtrail/issues/12)).
+- Class codes on the victory screen, read back by `LABCALC` `[8]` ([issue 13](https://github.com/pueo-labs/baudtrail/issues/13)).
+- Every lab event is labeled FICTION on screen. The label used to be cut off by the 40-column header.
+- The browser version announces only new text, describes its pictures and shows where the keyboard is.
+
+**Exit:** all 309 one-letter slips and neighbor swaps of a sample code are caught; each broken events file gets its own message; a written dilemma shows up in the game; a full or locked disk leaves the old events in place; `1E99` at any prompt never stops a program.
+
 ## Wave 6 (Stage 5): lab playtest and real Apple IIe run [NEXT]
 
 Needs people and hardware, so it cannot be closed by CI. Protocol: [docs/playtests.md](docs/playtests.md).
@@ -107,12 +117,10 @@ Needs people and hardware, so it cannot be closed by CI. Protocol: [docs/playtes
 
 ## Next, in order of expected effect
 
-1. A public link to the browser version, if the owner agrees ([issue 9](https://github.com/pueo-labs/baudtrail/issues/9)).
-2. One class through the learning check ([issue 10](https://github.com/pueo-labs/baudtrail/issues/10)) and first-time players ([issue 4](https://github.com/pueo-labs/baudtrail/issues/4)). Results here should reorder everything below.
-3. Packets that take separate paths and arrive out of order ([issue 11](https://github.com/pueo-labs/baudtrail/issues/11)).
-4. Dilemmas written and checked by students ([issue 12](https://github.com/pueo-labs/baudtrail/issues/12)).
-5. Class challenge codes ([issue 13](https://github.com/pueo-labs/baudtrail/issues/13)).
-6. A screen reader and keyboard session ([issue 14](https://github.com/pueo-labs/baudtrail/issues/14)).
+1. One class through the learning check ([issue 10](https://github.com/pueo-labs/baudtrail/issues/10)) and first-time players ([issue 4](https://github.com/pueo-labs/baudtrail/issues/4)). Results here should decide what to build next.
+2. A screen reader user plays a leg ([issue 14](https://github.com/pueo-labs/baudtrail/issues/14)).
+
+There is no public site and none is planned. The README and the release are how people find and get the game.
 
 ## Later
 

@@ -10,7 +10,7 @@ You are the student sysop of the Creekside High Computer Club. Your club has one
 
 1. **Deterministic chalkboard seeds.** A pure-Applesoft PRNG (`SN = (SN * 75 + 74) mod 65537`) lets an entire computer lab enter the same 4-digit seed and play the exact same weather, busy signals and event sequence.
 2. **Three club roles (FICTION).** Distinct loadouts change starting quarters, line minutes, patience and passive bonuses:
-   - **WIREHEAD:** 16 quarters, 38 min, 12 patience. Hardware tinkerer: -15% line noise and -1 quarter discount on hardware upgrades.
+   - **WIREHEAD:** 16 quarters, 40 min, 12 patience. Hardware tinkerer: -15% line noise and -1 quarter discount on hardware upgrades.
    - **EDITOR:** 22 quarters, 40 min, 10 patience. Newsletter chief: starts at 100% copy integrity, +25% bonus score for clean delivery.
    - **NIGHT OWL:** 18 quarters, 46 min, 11 patience. Janitor's hall pass: extra lab minutes and -1 quarter discount on off-peak store-and-forward hops.
 3. **Three pacing modes.**
@@ -87,7 +87,8 @@ Numbered cleanly by functional blocks so a student typing `LIST 1000-1999` can r
 - `9800-9992`: Interactive Hayes AT Command Bench (`AT`, `ATI`, `ATDT`, `AT*70`, `ATH`, `CALC`, `HELP` and secret phrases).
 
 Companion disk and local tooling:
-- `src/LABCALC.bas` (`RUN LABCALC`): standalone Applesoft telecom lab tool with an 8N1 baud table (including V.22bis 2400), XMODEM 128-byte packet planner, ASCII 8N1 LSB-first serial wire inspector, long-distance quarter estimator, block repair drill and block size lab (average bytes sent for any block size on a quiet and a noisy line). The drill shows the same terminal line for a rejected block and for a stored block whose ACK was lost, then compares blocks held and copy percent before and after.
+- `src/LABCALC.bas` (`RUN LABCALC`): standalone Applesoft telecom lab tool with an 8N1 baud table (including V.22bis 2400), XMODEM 128-byte packet planner, ASCII 8N1 LSB-first serial wire inspector, long-distance quarter estimator, block repair drill and block size lab (average bytes sent for any block size on a quiet and a noisy line), packet path drill and class code reader. The repair drill shows the same terminal line for a rejected block and for a stored block whose ACK was lost, then compares blocks held and copy percent before and after.
+- `src/DILEMMA.bas` (`RUN DILEMMA`): checks an events file line by line, writes a new dilemma into `EVENTS.TXT` and restores the shipped events. It writes `EVENTS.NEW`, reads it back, and only then deletes `EVENTS.TXT` and renames. Between that delete and rename a power cut leaves no `EVENTS.TXT`; option 3 rebuilds it from `EVENTS.ORG`. It checks the whole file before writing, and reads typed text with `GET`, because `INPUT` drops whatever follows a comma or colon. The check reads one character at a time; its speed on a real IIe has not been measured.
 - `tools/lab_crt.html` + `tools/serve_crt.mjs` (local tooling only, localhost `127.0.0.1`): browser CRT runner executing unmodified `src/BAUDTRAIL.bas` on pinned `jsbasic` with Green P31 / Amber P3 / Paper P4 phosphor themes, 3 period fonts (Apple IIe 40-Col, TI Silent 700 Thermal, Bold Lab CRT), scanlines, procedural WebAudio modem SFX (DTMF, Bell 103, V.32/V.90 training burst, 480+620 Hz busy signal, static) and an offline Echo-II formant retro computer voice.
 
 ## DOS 3.3 data file schemas
@@ -96,10 +97,19 @@ All files live in `src/` as plain ASCII text and are written to `baudtrail.dsk` 
 
 - `NODES.TXT`: `count` followed by 5 era records (era number, year, era title, hub name, direct quarters/mins/noise, relay quarters/mins/noise, careful quarters/mins/noise).
 - `CARDS.TXT`: `count` followed by 16 lab card records (card ID `H01`-`H16`, leg, year, title, 4 wrapped lines <= 38 chars, source citation line <= 38 chars).
-- `EVENTS.TXT`: `count` followed by 25 era dilemmas (5 per leg: leg, event title, 2 prompt lines, choice A label + deltas + outcome line, choice B label + deltas + outcome line, hazard tag).
+- `EVENTS.TXT`: `count` followed by 25 era dilemmas (5 per leg: leg, event title, 2 prompt lines, choice A label + deltas + outcome line, choice B label + deltas + outcome line, hazard tag). The game prints `(FICTION)` above every event, so titles do not carry it.
+- `EVENTS.ORG`: the same file, written at build time so `DILEMMA` can restore it.
 - `PAGES.TXT`: page count, then for each page a line count and its lines (five hub screens and a damaged HTTP reply, the lore card, four post-mortem lessons, the badge names, and the role, pacing and hub menus).
 - `SAVE1.TXT`, `SAVE2.TXT`: `BTSAVE4`, generation, 19 whole numbers, checksum.
 - `LOG1.TXT`, `LOG2.TXT`: `BTLOG3`, generation, 23 whole numbers, checksum. Cards and badges are bit fields; Hall initials are packed three characters to a number.
+
+## Class code
+
+Ten letters, `XXXX-XXXXX-X`, from an alphabet of 31 that leaves out `0 1 I L O`.
+
+- Letters 1 to 4: `seed * 9 + (role - 1) * 3 + (mode - 1)`. Letters 5 to 9: `score * 101 + copy`. Both are base 31, lowest digit first.
+- Letter 10: the sum of each digit times its position, mod 31. Since 31 is prime and every weight differs, any one wrong letter and any swap of neighbors changes it.
+- It carries no name. Anyone who reads this section can forge one, so it finds slips, not cheating.
 
 ## Save and logbook store
 
@@ -116,5 +126,7 @@ The checksum is `CK = (CK * 31 + X + 1) mod 65537` over the generation and every
 `SAVE.TXT` (`BTSAVE1` to `BTSAVE3`) and `LOG.TXT` (`BTLOG1`, `BTLOG2`) are still read when no new slot exists, and are never modified. They carry no checksum, so only field count and ranges are checked.
 
 **Error trapping without `CALL`.** Applesoft does not reset the stack when `ONERR` fires, so a handler that ends in `RETURN` can fail. The usual cure is `CALL -3288`, which the language rule bans. `RESUME` resets the stack too ([ROM listing, `$F318`](https://www.txbobsc.com/scsc/scdocumentor/F1D5.html)), but runs the failed statement again. The handler therefore makes that statement harmless first: it blanks the DOS command in `C$`, or points `INPUT` at `NODES.TXT`, and sets `XE`.
+
+**Numbers from people and files.** ROM `VAL` stops the program with `OVERFLOW` on text like `1E99`; the host interpreter does not. Every program limits the text before calling `VAL`, and `tools/play.mjs` patches the host to overflow the same way so the junk-input tests can catch a missed one.
 
 **Limits.** DOS 3.3 also updates shared catalog and VTOC sectors. A cut that damages those can affect any file on the disk, and no Applesoft program can prevent it. Behavior on a real Disk II drive has not been measured.

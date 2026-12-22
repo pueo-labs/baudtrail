@@ -73,19 +73,35 @@ try {
   closeBrowser = () => send("Browser.close");
   await send("Runtime.enable"); await send("Network.enable"); await send("Page.enable");
   await send("Page.navigate", { url: page });
-  await until("PRESS RETURN TO DIAL IN");
+  const title = await until("PRESS RETURN TO DIAL IN");
+  assert(title.startsWith("Picture: a telephone handset"), "The title picture has a text description");
   await answer("");
-  await until("TOTAL LAB RUNS ON DISK: 0");
+  const menu = await until("TOTAL LAB RUNS ON DISK: 0");
+  assert(!menu.includes("DIAL IN"), "Screen readers hear only the new text, not the last screen again");
   assert(true, "Opens from disk, draws the title and reaches the menu");
   await answer("1"); await until("\nSEED:"); await answer("1978");
   await until("ROLE (1-3)"); await answer("2");
   await until("MODE (1-3)"); await answer("3");
   const route = await until("CHOOSE ROUTE");
   assert(route.includes("QT:22 MN:40") && route.includes("SD:1978"), "Starts a seeded run and exposes the screen as text for screen readers");
+  assert(await evaluate('document.activeElement.id') === "cmdInput", "After an answer the keyboard is still in the answer box");
+  const names = await evaluate('[...document.querySelectorAll("input,select,button")].filter((e) => !(e.getAttribute("aria-label") || e.textContent).trim()).length');
+  assert(names === 0, "Every control has a name");
+  // A dilemma written by a student must outlive a reload.
+  await evaluate('localStorage.setItem("vfs/EVENTS.TXT", localStorage.getItem("vfs/EVENTS.TXT").replace("BUSY%20SIGNAL", "MY%20OWN"))');
   await send("Page.reload");
   await until("PRESS RETURN TO DIAL IN"); await answer("");
   await until("TOTAL LAB RUNS ON DISK: 1");
   assert(true, "The logbook survives closing and reopening the page");
+  assert(await evaluate('localStorage.getItem("vfs/EVENTS.TXT").includes("MY%20OWN") && !localStorage.getItem("vfs/EVENTS.ORG").includes("MY%20OWN")'), "Student events survive a reload, with the original kept beside them");
+  // DILEMMA reads the keyboard with GET, one key at a time.
+  await evaluate('(() => { const s = document.getElementById("progSel"); s.value = "DILEMMA.bas"; s.dispatchEvent(new Event("change")); })()');
+  await until("SELECT (1-3/Q)"); await answer("2"); await until("WHICH LEG"); await answer("1");
+  await until("EVENT (1-5/A"); await answer("A"); await until("TITLE:"); await answer("Coach, wait");
+  await until("HAS A COMMA"); await answer("Coach waits");
+  assert((await until("STORY LINE 1:")).includes("STORY LINE 1:"), "Typed lines reach a program that reads one key at a time");
+  await answer(""); await until("SELECT (1-3/Q)"); await answer("Q");
+  assert((await until("DILEMMA CLOSED.")).includes("DILEMMA CLOSED."), "The last words of a program are announced too");
   assert(problems.length === 0, `No script errors ${problems.join("; ")}`);
   const outside = [...requests].filter((u) => !u.startsWith("file:") && !u.startsWith("data:"));
   assert(outside.length === 0, `Makes no network requests ${outside.join(" ")}`);

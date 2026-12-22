@@ -13,11 +13,17 @@ const BAUDTRAIL_BAS = path.join(SRC_DIR, "BAUDTRAIL.bas");
 
 const compiled = new Map();
 
+// Tests delete their folders as they go. This catches the ones a failed test leaves.
+const made = [];
+process.on("exit", () => made.forEach((dir) => fs.rmSync(dir, { recursive: true, force: true })));
+
 export function makeTempDiskDir() {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "baudtrail-vfs-"));
+  made.push(dir);
   for (const fname of ["NODES.TXT", "CARDS.TXT", "EVENTS.TXT", "STORY.TXT", "SECRETS.TXT", "PAGES.TXT"]) {
     fs.copyFileSync(path.join(SRC_DIR, fname), path.join(dir, fname));
   }
+  fs.copyFileSync(path.join(SRC_DIR, "EVENTS.TXT"), path.join(dir, "EVENTS.ORG"));
   return dir;
 }
 
@@ -28,10 +34,15 @@ export function makeTempDiskDir() {
 // options.onDiskWrite(name, next, prev, basic): called before each file reaches the
 //   disk. Return a string to store that instead and cut the power, or throw
 //   new basic.RuntimeError(message, code) to raise a DOS error.
+// options.onDiskDelete(name, basic): called before a file is deleted; throw to refuse.
 // A strategy that returns undefined switches the machine off at that prompt.
 export async function playScripted(vfsDir, strategyFn, options = {}) {
   const jsbasicDir = resolveJsbasicDir();
   let basicCode = fs.readFileSync(path.join(jsbasicDir, "basic.js"), "utf8");
+  // ROM VAL stops with OVERFLOW past about 1.7E38. The host returns the number.
+  const hostVal = "return isFinite(n) ? n : 0;";
+  if (!basicCode.includes(hostVal)) throw new Error("jsbasic VAL changed: update the overflow patch");
+  basicCode = basicCode.replace(hostVal, `if (Math.abs(n) > 1.7e38) { runtime_error(ERRORS.OVERFLOW); } ${hostVal}`);
   if (options.romResume) {
     const hostLine = "state.stmt_index = stack_record.resume_stmt_index;";
     if (!basicCode.includes(hostLine)) throw new Error("jsbasic RESUME changed: update romResume");
@@ -82,6 +93,7 @@ export async function playScripted(vfsDir, strategyFn, options = {}) {
       if (powerCut) throw new Error("POWER CUT");
     },
     removeItem(key) {
+      if (options.onDiskDelete && key.startsWith(PREFIX)) options.onDiskDelete(key.slice(PREFIX.length), sandbox.basic);
       mem.delete(key);
       if (key.startsWith(PREFIX)) {
         const p = path.join(vfsDir, key.slice(PREFIX.length));
@@ -90,7 +102,7 @@ export async function playScripted(vfsDir, strategyFn, options = {}) {
     }
   };
 
-  let cx = 0; let cy = 0;
+  let cx = 0; let cy = 0; let keys = [];
   // Text printed since the last prompt that was cleared or scrolled away before
   // the player got a chance to read it.
   let fresh = [""]; const unread = new Set();
@@ -126,8 +138,16 @@ export async function playScripted(vfsDir, strategyFn, options = {}) {
       fresh = [""]; // The echoed reply is the player's own text
       setImmediate(() => callback(reply));
     },
+    // GET at the keyboard: ask for a whole line once, then hand it over key by key.
     readChar(callback) {
-      setImmediate(() => callback("\r"));
+      if (keys.length === 0) {
+        const reply = strategyFn(fresh.filter((l) => l.trim()).slice(-2).join(" "), out);
+        if (reply === undefined) { powerOff(); return; }
+        keys = [...reply, "\r"];
+        fresh = [""];
+      }
+      const key = keys.shift();
+      setImmediate(() => callback(key));
     }
   };
 

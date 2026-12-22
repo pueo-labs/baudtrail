@@ -5,6 +5,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { makeTempDiskDir, playScripted } from "./play.mjs";
+import { ALPHABET, makeClassCode } from "./class_code.mjs";
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 let failures = 0;
@@ -92,7 +93,7 @@ async function drill(actions) {
   let menus = 0;
   try {
     const r = await playScripted(dir, (prompt) => {
-      if (prompt.includes("SELECT (1-7")) { menus += 1; return menus === 1 ? "5" : "7"; }
+      if (prompt.includes("SELECT (1-8")) { menus += 1; return menus === 1 ? "5" : "Q"; }
       if (prompt.includes("DRILL ACTION")) return queue.shift() ?? "K";
       return "";
     }, { program: path.join(REPO_ROOT, "src", "LABCALC.bas") });
@@ -124,7 +125,7 @@ console.log("=== LABCALC block size lab ===");
   let menus = 0;
   const queue = [...SIZES, 0, ...SIZES, 4, 0].map(String);
   const r = await playScripted(dir, (p) => {
-    if (p.includes("SELECT (1-7")) { menus += 1; return menus === 1 ? "6" : "7"; }
+    if (p.includes("SELECT (1-8")) { menus += 1; return menus === 1 ? "6" : "Q"; }
     return p.includes("SIZE 8-2048") ? queue.shift() : "";
   }, { program: path.join(REPO_ROOT, "src", "LABCALC.bas") });
   fs.rmSync(dir, { recursive: true, force: true });
@@ -134,6 +135,48 @@ console.log("=== LABCALC block size lab ===");
   assert(r.output.includes("YOUR BEST SIZE: QUIET 256  NOISY 64"), "The best block is smaller on the noisy line");
   const long = r.output.split("\n").filter((l) => l.length > 39);
   assert(long.length === 0 && r.unread.length === 0, `Block size screens fit and stay readable ${[...long, ...r.unread].slice(0, 3).join(" / ")}`);
+}
+
+async function labcalc(item, replies) {
+  const dir = makeTempDiskDir();
+  let menus = 0;
+  const queue = [...replies];
+  const r = await playScripted(dir, (p) => {
+    if (p.includes("SELECT (1-8")) { menus += 1; return menus === 1 ? item : "Q"; }
+    return queue.shift() ?? "";
+  }, { program: path.join(REPO_ROOT, "src", "LABCALC.bas") });
+  fs.rmSync(dir, { recursive: true, force: true });
+  const long = r.output.split("\n").filter((l) => l.length > 39);
+  assert(r.ok && queue.length === 0 && long.length === 0 && r.unread.length === 0, `Item ${item} uses every answer, fits 39 columns and stays readable ${[r.error, ...queue, ...long, ...r.unread].filter(Boolean).slice(0, 3).join(" / ")}`);
+  return r.output;
+}
+
+console.log("=== LABCALC packet path drill ===");
+{
+  // Wrong packet, wrong order, dead path A, then path B. Then both paths fail until the bridge is back.
+  const out = await labcalc("7", ["2", "5", "21463", "12346", "A", "W", "A", "B", "", "4", "12356", "A", "B", "W", "B", ""]);
+  assert(out.includes("#2 IS THERE. LOOK AGAIN.") && out.includes("NOT IN ORDER YET."), "Wrong answers are shown their consequence");
+  assert((out.match(/NO REPLY FROM DENVER\./g) || []).length === 2 && out.includes("#5 ARRIVED. SENDS: 3  WAITED: 10M"), "Note 1: waiting does not help, the other path does");
+  assert((out.match(/NO REPLY FROM BRIDGE\./g) || []).length === 2 && out.includes("#4 ARRIVED. SENDS: 3  WAITED: 10M"), "Note 2: the other path shares the fault, waiting helps");
+  assert(out.includes("MEET AT ROOM 204 AFTER THE\nLAST BELL FOR THE NEW DISK") && out.includes("BRING ONE QUARTER AND YOUR\nCLUB CARD TO THE BUS STOP"), "Both notes come back whole");
+}
+
+console.log("=== Class codes ===");
+{
+  const good = makeClassCode({ seed: 9999, role: 3, mode: 3, score: 99999, copy: 100 });
+  const low = makeClassCode({ seed: 1, role: 1, mode: 1, score: 0, copy: 0 });
+  const mid = makeClassCode({ seed: 1978, role: 2, mode: 1, score: 2310, copy: 93 });
+  const seen = await labcalc("8", [good, low.toLowerCase(), mid.replaceAll("-", ""), ""]);
+  assert(["SEED 9999  SCORE 99999  COPY 100%", "ROLE: NIGHT OWL  MODE: CLASSROOM FAST", "SEED 1  SCORE 0  COPY 0%", "ROLE: WIREHEAD  MODE: LAB PERIOD", "SEED 1978  SCORE 2310  COPY 93%", "ROLE: EDITOR"].every((t) => seen.includes(t)), "Codes read back at both limits, in small letters and without dashes");
+  const plain = mid.replaceAll("-", "");
+  const slips = new Set();
+  for (let i = 0; i < 10; i += 1) {
+    for (const c of ALPHABET) if (c !== plain[i]) slips.add(plain.slice(0, i) + c + plain.slice(i + 1));
+    if (i < 9 && plain[i] !== plain[i + 1]) slips.add(plain.slice(0, i) + plain[i + 1] + plain[i] + plain.slice(i + 2));
+  }
+  const out = await labcalc("8", [...slips, ""]);
+  const caught = (out.match(/CHECK FAILED/g) || []).length;
+  assert(caught === slips.size && !out.includes("SCORE "), `Every wrong letter and every swapped pair is caught (${caught} of ${slips.size})`);
 }
 
 console.log("=== Empty answers ===");

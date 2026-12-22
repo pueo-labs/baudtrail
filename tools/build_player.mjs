@@ -9,7 +9,7 @@ import { PINNED_JSBASIC_COMMIT, resolveJsbasicDir } from "./run_bas.mjs";
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const read = (...p) => fs.readFileSync(path.join(...p), "utf8").replace(/\r\n/g, "\n");
-const NAMES = ["BAUDTRAIL.bas", "LABCALC.bas", "NODES.TXT", "CARDS.TXT", "EVENTS.TXT", "STORY.TXT", "SECRETS.TXT", "PAGES.TXT"];
+const NAMES = ["BAUDTRAIL.bas", "LABCALC.bas", "DILEMMA.bas", "NODES.TXT", "CARDS.TXT", "EVENTS.TXT", "STORY.TXT", "SECRETS.TXT", "PAGES.TXT"];
 
 let html = read(REPO_ROOT, "tools", "lab_crt.html");
 function swap(from, to) {

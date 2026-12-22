@@ -5,6 +5,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { makeClassCode } from "./class_code.mjs";
 import { makeTempDiskDir, playScripted } from "./play.mjs";
 
 const SRC = path.join(path.resolve(path.dirname(fileURLToPath(import.meta.url)), ".."), "src");
@@ -94,8 +95,13 @@ for (const [name, habit] of Object.entries(HABITS)) {
     });
     if (/COPY:(10[1-9]|1[1-9]\d)%/.test(res.output)) assert(false, `${name}, seed ${1 + k * 331}: HUD shows more than 100% copy`);
     if (!res.ok) assert(false, `${name}, seed ${1 + k * 331}: ${res.error}`);
-    if (res.output.includes("CARRIER COMPLETE - PACIFIC GATEWAY!")) wins[name] += 1;
-    else checkLedger(res.output, legStart, `${name}, seed ${1 + k * 331}`);
+    if (res.output.includes("CARRIER COMPLETE - PACIFIC GATEWAY!")) {
+      wins[name] += 1;
+      const m = res.output.match(/SCORE: (\d+) .*\nLEFT: .*COPY:(\d+)%/);
+      const code = res.output.match(/CLASS CODE: (\S+)/)?.[1];
+      const want = makeClassCode({ seed: 1 + k * 331, role: 1 + (k % 3), mode: 3, score: +m[1], copy: +m[2] });
+      if (code !== want) assert(false, `${name}, seed ${1 + k * 331}: class code ${code}, expected ${want}`);
+    } else checkLedger(res.output, legStart, `${name}, seed ${1 + k * 331}`);
     fs.rmSync(dir, { recursive: true, force: true });
   }
 }
