@@ -96,6 +96,7 @@ function buildDiskImage(ac, targetDsk) {
   const basEntries = [
     { diskName: "BAUDTRAIL", file: path.join(REPO_ROOT, "src", "BAUDTRAIL.bas") },
     { diskName: "LABCALC", file: path.join(REPO_ROOT, "src", "LABCALC.bas") },
+    { diskName: "DILEMMA", file: path.join(REPO_ROOT, "src", "DILEMMA.bas") },
     { diskName: "AUDIT", file: path.join(REPO_ROOT, "tools", "AUDIT.bas") }
   ];
   for (const entry of basEntries) {
@@ -103,6 +104,8 @@ function buildDiskImage(ac, targetDsk) {
     runAc(ac, ["-bas", targetDsk, entry.diskName], src);
   }
 
+  // EVENTS.ORG lets DILEMMA put the shipped events back.
+  runAc(ac, ["-ptx", targetDsk, "EVENTS.ORG"], fs.readFileSync(path.join(REPO_ROOT, "src", "EVENTS.TXT")));
   const txtEntries = ["NODES.TXT", "CARDS.TXT", "EVENTS.TXT", "STORY.TXT", "SECRETS.TXT", "PAGES.TXT"];
   for (const name of txtEntries) {
     const data = fs.readFileSync(path.join(REPO_ROOT, "src", name));
@@ -125,7 +128,8 @@ if (!skipChecks) {
     ["tools/run_tests.mjs"],
     ["tools/test_hub.mjs"],
     ["tools/test_balance.mjs"],
-    ...["0", "1", "2", "3"].map((lane) => ["tools/test_fuzz.mjs", lane]),
+    ["tools/test_dilemma.mjs"],
+    ...["0", "1", "2", "3", "4"].map((lane) => ["tools/test_fuzz.mjs", lane]),
     ...["states-host", "states-rom", "cuts-0", "cuts-1", "cuts-2", "cuts-3", "faults"].map((part) => ["tools/test_storage.mjs", part])
   ]);
 }

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Seeded junk-input games: no crash, no line past column 39, no text the player never
-// had a chance to read. Usage: node tools/test_fuzz.mjs [lane] (0 to 3; default all)
+// had a chance to read. Usage: node tools/test_fuzz.mjs [lane] (0 to 4; default all)
 
 import fs from "node:fs";
 import path from "node:path";
@@ -20,9 +20,9 @@ function assert(cond, msg) {
   (cond ? console.log : console.error)(`${cond ? "[OK]  " : "[FAIL]"} ${msg}`);
 }
 
-const lanes = process.argv[2] === undefined ? [0, 1, 2, 3] : [Number(process.argv[2])];
+const lanes = process.argv[2] === undefined ? [0, 1, 2, 3, 4] : [Number(process.argv[2])];
 for (const lane of lanes) {
-  const labcalc = lane === 3;
+  const tool = { 3: "LABCALC", 4: "DILEMMA" }[lane];
   const crashes = new Map(); const wide = new Set(); const unread = new Set();
   let prompts = 0;
   for (let game = 0; game < GAMES; game += 1) {
@@ -41,12 +41,12 @@ for (const lane of lanes) {
         if (steps > 220) return undefined;
         let reply = JUNK[pick(JUNK.length)];
         if (pick(3) < care) {
-          reply = prompt.includes("SELECT") ? (labcalc ? String(1 + pick(6)) : "1")
+          reply = prompt.includes("SELECT") ? (tool ? String(1 + pick(tool === "LABCALC" ? 8 : 3)) : "1")
             : prompt.includes("(C/S)") ? "C" : prompt.includes("BUY") ? "0" : String(1 + pick(3));
         }
         trail = [...trail.slice(-3), `${prompt.trim()}${reply.slice(0, 12)}`];
         return reply;
-      }, labcalc ? { program: path.join(REPO_ROOT, "src", "LABCALC.bas") } : {});
+      }, tool ? { program: path.join(REPO_ROOT, "src", `${tool}.bas`) } : {});
       if (!res.ok) crashes.set(res.error, trail.join(" | "));
       res.unread.filter((l) => !REDRAWN.test(l)).forEach((l) => unread.add(l));
       prompts += steps;
@@ -54,7 +54,7 @@ for (const lane of lanes) {
       fs.rmSync(dir, { recursive: true, force: true });
     }
   }
-  const name = `${labcalc ? "LABCALC" : "BAUDTRAIL"} lane ${lane}`;
+  const name = `${tool || "BAUDTRAIL"} lane ${lane}`;
   assert(crashes.size === 0, `${name}: ${GAMES} games, ${prompts} prompts, no crash ${JSON.stringify([...crashes])}`);
   assert(wide.size === 0, `${name}: every line fits 39 columns ${JSON.stringify([...wide].slice(0, 5))}`);
   assert(unread.size === 0, `${name}: no text is wiped or scrolled off unread ${JSON.stringify([...unread].slice(0, 30))}`);

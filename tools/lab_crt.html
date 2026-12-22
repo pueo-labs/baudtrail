@@ -78,6 +78,7 @@
     border-radius: 4px;
   }
   button:hover, select:hover { border-color: var(--fg); }
+  :focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
   .crt-wrap {
     position: relative;
     background: var(--screen-bg);
@@ -107,7 +108,6 @@
     padding: 8px 10px;
     font-family: inherit;
     font-size: 15px;
-    outline: none;
   }
   #cmdInput:focus { border-color: var(--fg); }
   .footer {
@@ -129,6 +129,7 @@
         <select id="progSel" aria-label="Program">
           <option value="BAUDTRAIL.bas">RUN BAUDTRAIL</option>
           <option value="LABCALC.bas">RUN LABCALC</option>
+          <option value="DILEMMA.bas">RUN DILEMMA</option>
         </select>
         <select id="themeSel" aria-label="Phosphor">
           <option value="green">Phosphor: Green P31</option>
@@ -158,7 +159,7 @@
     </form>
 
     <div class="footer">
-      <span id="status">Loading Applesoft BASIC...</span>
+      <span id="status" role="status">Loading Applesoft BASIC...</span>
       <span>100% local tooling (jsbasic, no Apple ROMs, no network telemetry)</span>
     </div>
   </div>
@@ -355,6 +356,12 @@
   let curStyle = 0, cx = 0, cy = 0, loresColor = 0;
   const dispState = { graphics: false, full: false, page1: true, lores: true };
   let lineBuf = "";
+  // Text printed since the last answer, for screen readers. The picture prompts get a description.
+  let spoken = "";
+  const PICTURES = [
+    ["DIAL IN", "Picture: a telephone handset resting on an acoustic modem, under a sound wave."],
+    ["ROUTE OPTIONS", "Picture: a map of the United States with the trail so far, above a carrier wave."]
+  ];
   let pendingReadLine = null;
   let pendingReadChar = null;
   let runningProgram = null;
@@ -454,6 +461,7 @@
     writeChar(c) {
       const tw = tty.textWindow;
       if (c === "\r") {
+        spoken += "\n";
         handleAudioCue(lineBuf.trim());
         lineBuf = "";
         cx = tw.left; cy += 1;
@@ -463,6 +471,7 @@
       }
       if (c.charCodeAt(0) === 7) return;
       lineBuf += c;
+      spoken += c;
       if (cy >= 0 && cy < 24 && cx >= 0 && cx < 40) {
         chars[cy * 40 + cx] = c; styles[cy * 40 + cx] = curStyle;
       }
@@ -479,9 +488,10 @@
     readLine(cb, prompt) {
       if (prompt) tty.writeString(prompt);
       renderCRT();
-      const rows = [];
-      for (let y = 0; y < 24; y += 1) rows.push(chars.slice(y * 40, y * 40 + 40).join("").trimEnd());
-      document.getElementById("screenText").textContent = rows.filter(Boolean).join("\n");
+      const picture = PICTURES.find(([cue]) => (prompt || "").includes(cue));
+      const said = spoken.split("\n").map((l) => l.trimEnd()).filter((l) => /[A-Z0-9]/i.test(l));
+      document.getElementById("screenText").textContent = [...(picture ? [picture[1]] : []), ...said].join("\n");
+      spoken = "";
       pendingReadLine = cb;
       document.getElementById("cmdInput").focus();
     },
@@ -520,10 +530,16 @@
     for (const f of ["SAVE.TXT", "LOG.TXT"]) {
       if (window.localStorage.getItem("vfs/" + f) === "null") window.localStorage.removeItem("vfs/" + f);
     }
-    for (const f of ["NODES.TXT", "CARDS.TXT", "EVENTS.TXT", "STORY.TXT", "SECRETS.TXT", "PAGES.TXT"]) {
+    for (const f of ["NODES.TXT", "CARDS.TXT", "STORY.TXT", "SECRETS.TXT", "PAGES.TXT"]) {
       const text = (await sourceText(f)).replace(/\r\n/g, "\r").replace(/\n/g, "\r");
       window.localStorage.setItem("vfs/" + f, encodeURIComponent(text));
     }
+    // DILEMMA rewrites EVENTS.TXT. Refresh it only while it still matches the shipped copy.
+    const shipped = encodeURIComponent((await sourceText("EVENTS.TXT")).replace(/\r\n|\n/g, "\r"));
+    const before = window.localStorage.getItem("vfs/EVENTS.ORG");
+    const now = window.localStorage.getItem("vfs/EVENTS.TXT");
+    if (before === null || now === null || now === "null" || now === before) window.localStorage.setItem("vfs/EVENTS.TXT", shipped);
+    window.localStorage.setItem("vfs/EVENTS.ORG", shipped);
   }
 
   let runToken = 0;
@@ -539,7 +555,7 @@
     chars.fill(" "); styles.fill(0); loresPixels.fill(0);
     dispState.graphics = false;
     tty.textWindow = { left: 0, width: 40, top: 0, height: 24 };
-    cx = 0; cy = 0; lineBuf = "";
+    cx = 0; cy = 0; lineBuf = ""; spoken = "";
     SFX.diskClick();
     runningProgram = basic.compile(src);
     runningProgram.init({ tty, hires, hires2: hires, lores, display, paddle: () => 0 });
@@ -575,6 +591,7 @@
       const cb = pendingReadLine;
       pendingReadLine = null;
       tty.writeString(val + "\r");
+      spoken = "";
       renderCRT();
       setTimeout(() => cb(val), 0);
     } else if (pendingReadChar) {

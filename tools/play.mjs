@@ -18,6 +18,7 @@ export function makeTempDiskDir() {
   for (const fname of ["NODES.TXT", "CARDS.TXT", "EVENTS.TXT", "STORY.TXT", "SECRETS.TXT", "PAGES.TXT"]) {
     fs.copyFileSync(path.join(SRC_DIR, fname), path.join(dir, fname));
   }
+  fs.copyFileSync(path.join(SRC_DIR, "EVENTS.TXT"), path.join(dir, "EVENTS.ORG"));
   return dir;
 }
 

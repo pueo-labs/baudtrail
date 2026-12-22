@@ -245,9 +245,11 @@ async function captureAll() {
   const code = fs.readFileSync(path.join(SRC_DIR, "BAUDTRAIL.bas"), "utf8");
 
   const vfsDir = fs.mkdtempSync(path.join(os.tmpdir(), "baudtrail-shot-"));
+  process.on("exit", () => fs.rmSync(vfsDir, { recursive: true, force: true }));
   for (const f of ["NODES.TXT", "CARDS.TXT", "EVENTS.TXT", "STORY.TXT", "SECRETS.TXT", "PAGES.TXT"]) {
     fs.copyFileSync(path.join(SRC_DIR, f), path.join(vfsDir, f));
   }
+  fs.copyFileSync(path.join(SRC_DIR, "EVENTS.TXT"), path.join(vfsDir, "EVENTS.ORG"));
 
   const mem = new Map();
   const PREFIX = "vfs/";
@@ -321,6 +323,7 @@ async function captureAll() {
   let capturedHub = false;
   let capturedCard = false;
 
+  let session = null; // set while capture() below runs a scripted session
   const tty = {
     TEXT_STYLE_NORMAL: 0, TEXT_STYLE_INVERSE: 1, TEXT_STYLE_FLASH: 2,
     autoScroll: true, textWindow,
@@ -366,6 +369,7 @@ async function captureAll() {
     getButtonState() { return 0; }, focus() {},
     getKeyboardRegister() { return 0; }, clearKeyboardStrobe() { return 0; },
     readLine(callback, prompt) {
+      if (session) { session(callback, prompt); return; }
       if (prompt) tty.writeString(prompt);
       const screenText = chars.join("");
       if (prompt && prompt.includes("DIAL IN")) {
@@ -450,42 +454,56 @@ async function captureAll() {
     setImmediate(driver);
   });
 
-  // Also capture standalone LABCALC 8N1 Serial Wire Inspector in warm amber phosphor
-  const calcCode = fs.readFileSync(path.join(SRC_DIR, "LABCALC.bas"), "utf8");
-  chars.fill(" "); styles.fill(0); dispState.graphics = false;
-  tty.textWindow = { left: 0, width: 40, top: 0, height: 24 };
-  cx = 0; cy = 0;
-  const calcInputs = ["3", "A", "", "7"];
-  let calcIdx = 0;
-  const origReadLine = tty.readLine;
-  tty.readLine = (callback, prompt) => {
-    if (prompt) tty.writeString(prompt);
-    if (prompt && prompt.includes("[PRESS RETURN]") && !shots["06-labcalc.png"]) {
-      shots["06-labcalc.png"] = { snap: snapshot(), theme: "amber" };
-    }
-    const r = calcIdx < calcInputs.length ? calcInputs[calcIdx++] : "7";
-    tty.writeString(r + "\r");
-    setImmediate(() => callback(r));
-  };
-  const calcProg = sandbox.basic.compile(calcCode);
-  calcProg.init({ tty, hires, hires2: hires, lores, display, paddle: () => 0 });
-  await new Promise((resolve, reject) => {
-    let steps = 0;
-    function drv() {
-      let st = sandbox.basic.STATE_RUNNING;
-      let batch = 500;
-      while (st === sandbox.basic.STATE_RUNNING && batch > 0) {
-        steps += 1;
-        if (steps > 1000000) { reject(new Error("LABCALC maxSteps")); return; }
-        try { st = calcProg.step(drv); } catch (e) { reject(e); return; }
-        batch -= 1;
+  // One short scripted session per remaining picture. seen(prompt, screen) says when to take it.
+  async function capture(file, name, theme, seen, reply) {
+    chars.fill(" "); styles.fill(0); dispState.graphics = false;
+    tty.textWindow = { left: 0, width: 40, top: 0, height: 24 };
+    cx = 0; cy = 0;
+    const program = sandbox.basic.compile(fs.readFileSync(path.join(SRC_DIR, file), "utf8"));
+    await new Promise((resolve, reject) => {
+      let steps = 0;
+      session = (callback, prompt) => {
+        tty.writeString(prompt || "");
+        const screen = Array.from({ length: 24 }, (_, y) => chars.slice(y * 40, y * 40 + 40).join("")).join("\n");
+        if (seen(prompt || "", screen)) {
+          shots[name] = { snap: snapshot(), theme };
+          dos.reset();
+          session = null;
+          resolve();
+          return;
+        }
+        const r = reply(prompt || "");
+        if (r === undefined) { reject(new Error(`${name}: no reply for ${prompt}`)); return; }
+        tty.writeString(r + "\r");
+        setImmediate(() => callback(r));
+      };
+      program.init({ tty, hires, hires2: hires, lores, display, paddle: () => 0 });
+      function drv() {
+        let st = sandbox.basic.STATE_RUNNING;
+        for (let batch = 500; st === sandbox.basic.STATE_RUNNING && batch > 0; batch -= 1) {
+          steps += 1;
+          if (steps > 3000000) { reject(new Error(`${name}: maxSteps`)); return; }
+          try { st = program.step(drv); } catch (e) { reject(e); return; }
+        }
+        if (st === sandbox.basic.STATE_STOPPED) reject(new Error(`${name}: ended before the picture`));
+        else if (st !== sandbox.basic.STATE_BLOCKED) setImmediate(drv);
       }
-      if (st === sandbox.basic.STATE_STOPPED) resolve();
-      else if (st !== sandbox.basic.STATE_BLOCKED) setImmediate(drv);
-    }
-    setImmediate(drv);
+      setImmediate(drv);
+    });
+  }
+  const script = (...replies) => () => replies.shift();
+  const paused = (text) => (prompt, screen) => prompt.includes("PRESS RETURN") && screen.includes(text);
+  await capture("BAUDTRAIL.bas", "06-ledger.png", "green", paused("WHERE LEG"), (p) => {
+    if (p.includes("SEED")) return "1978";
+    if (p.includes("MODE")) return "3";
+    if (p.includes("BUY")) return "0";
+    return p.includes("(C/S)") ? "C" : "1";
   });
-  tty.readLine = origReadLine;
+  await capture("LABCALC.bas", "07-packet-paths.png", "green", paused("ARRIVED. SENDS"), script("7", "5", "12346", "A", "B"));
+  await capture("DILEMMA.bas", "08-dilemma.png", "amber", (p) => p.includes("SAVE IT"), script("2", "1", "A",
+    "THE COACH NEEDS THE PHONE", "GAME NIGHT. COACH TAPS HIS WATCH.", "YOUR FILE IS HALF SENT.",
+    "FINISH THE FILE FIRST", "0", "0", "-2", "0", "COACH SIGHS LOUDLY.",
+    "HANG UP AND CALL BACK", "-1", "-2", "0", "0", "POLITE BUT PRICEY.", "0"));
 
   fs.mkdirSync(OUT_DIR, { recursive: true });
   for (const [name, item] of Object.entries(shots)) {
@@ -494,9 +512,8 @@ async function captureAll() {
     fs.writeFileSync(target, png);
     console.log(`[OK] Wrote ${path.relative(REPO_ROOT, target)} (${png.length} bytes)`);
   }
-  fs.rmSync(vfsDir, { recursive: true, force: true });
-  if (Object.keys(shots).length < 6) {
-    throw new Error(`Expected 6 screenshots, captured ${Object.keys(shots).length}: ${Object.keys(shots).join(", ")}`);
+  if (Object.keys(shots).length < 8) {
+    throw new Error(`Expected 8 screenshots, captured ${Object.keys(shots).length}: ${Object.keys(shots).join(", ")}`);
   }
 }
 

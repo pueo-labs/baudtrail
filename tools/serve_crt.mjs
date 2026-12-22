@@ -18,6 +18,7 @@ const PORT = Number(process.env.PORT || 4178);
 const ALLOWED_SRC = new Set([
   "BAUDTRAIL.bas",
   "LABCALC.bas",
+  "DILEMMA.bas",
   "NODES.TXT",
   "CARDS.TXT",
   "EVENTS.TXT",
