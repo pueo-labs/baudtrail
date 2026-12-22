@@ -9,6 +9,7 @@
 // 6. Enforces the 24 KB tokenized RAM budget and verifies bit-for-bit deterministic disk rebuilds.
 
 import crypto from "node:crypto";
+import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { spawn, spawnSync } from "node:child_process";
@@ -20,6 +21,21 @@ const REPO_ROOT = path.resolve(__dirname, "..");
 const BUILD_DIR = path.join(REPO_ROOT, "build");
 const MAX_PROGRAM_BYTES = 24576;
 const MAIN_RAM_BYTES = 36863;
+
+// SHA-256 digests published with the AppleCommander 16.0 release.
+const AC_SHA256 = {
+  "ac-windows-amd64-16.0.exe": "db60dab6012b3fd6511b105c5695ebe05e9eecf938d27c2ff5482e1b79f365f4",
+  "ac-linux-amd64-16.0": "7dfdc3f44f1991e6f4f12f7524760fe360d84a3e8dd27ea108a0bf58c419badc",
+  "ac-linux-aarch64-16.0": "96e77b854e772ce679e7873f9b1b5de472507b18e881ea92a7868cf3e53d78b3",
+  "ac-mac-aarch64-16.0": "1de5fd37d0c66f5c717509e417c2a075f269fc53ce19fdf898e268bcadac65fd",
+  "ac-mac-x86_64-16.0": "70bc28a0e477373ed1bff48cfe1dd20cd56593bb115b20dcae8a6f048e609102",
+  "AppleCommander-ac-16.0.jar": "e62ba86df549b1ebf2298f667904c498412fd2146c537dd24c5dec23efd7bce2"
+};
+function checkDownload(file) {
+  const got = createHash("sha256").update(fs.readFileSync(file)).digest("hex");
+  if (got !== AC_SHA256[path.basename(file)]) throw new Error(`${file} does not match the published AppleCommander 16.0 digest`);
+  return file;
+}
 
 function resolveAppleCommander() {
   if (process.env.AC_BIN && fs.existsSync(process.env.AC_BIN)) {
@@ -37,10 +53,10 @@ function resolveAppleCommander() {
     path.join(toolsDir, "ac-mac-x86_64-16.0")
   ];
   for (const c of candidates) {
-    if (fs.existsSync(c)) return { cmd: c, prefixArgs: [] };
+    if (fs.existsSync(c)) return { cmd: checkDownload(c), prefixArgs: [] };
   }
   const jar = path.join(toolsDir, "AppleCommander-ac-16.0.jar");
-  if (fs.existsSync(jar)) return { cmd: "java", prefixArgs: ["-jar", jar] };
+  if (fs.existsSync(jar)) return { cmd: "java", prefixArgs: ["-jar", checkDownload(jar)] };
 
   throw new Error(
     "AppleCommander 16.0 not found. Set AC_BIN or AC_JAR, or download the 16.0 binary into .agents/tools/"
@@ -127,6 +143,7 @@ if (!skipChecks) {
     ["tools/run_audit.mjs"],
     ["tools/run_tests.mjs"],
     ["tools/test_hub.mjs"],
+    ["tools/test_story.mjs"],
     ["tools/test_balance.mjs"],
     ["tools/test_dilemma.mjs"],
     ...["0", "1", "2", "3", "4"].map((lane) => ["tools/test_fuzz.mjs", lane]),

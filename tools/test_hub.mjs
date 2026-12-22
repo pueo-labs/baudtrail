@@ -70,6 +70,8 @@ assert(retry.text.includes("ROOM 204 MASTER DISK SENT 1 CLEAN BLOCK") && retry.t
 
 const clean = await hub({ atHub: 105, actions: ["3", "1"] });
 assert(clean.text.includes("CHECK: 16/16") && clean.text.includes("NOTHING TO RESEND.") && clean.after.copy === 100, "An intact copy offers no repair");
+const pressed = await hub({ actions: ["Y", "1"] });
+assert(pressed.text.includes("YOU PRESSED Y.") && spent(pressed) === spent(skip), "PRESS Y on the board works, and costs nothing");
 const worse = await hub({ atHub: 79, actions: ["3", "R"] });
 assert(worse.text.includes("CHECK: 13/16") && worse.after.copy === 86, "One resend repairs one block, not the whole copy");
 const used = 20 - raw.before.qt;

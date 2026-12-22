@@ -1,37 +1,69 @@
 # Lore and story bible (FICTION)
 
-Everything on this page is **FICTION**. All invented characters, schools, clubs, rival sysops and story dispatches are labeled `FICTION` on screen and kept strictly separate from the primary-sourced historical facts in [docs/history.md](history.md).
+**Spoilers below.** Play to an ending first. Everything on this page is **FICTION**, is labeled `FICTION` on screen, and is kept apart from the sourced facts in [history.md](history.md).
 
-## The Signal of Room 204
+## The one idea
 
-In February 1978, **Marisol Vega** (Creekside High, Class of '79) sits down at the lone Apple II in Room 204, types a 2,000-character club newsletter called `CLUB.TXT` ("The Creekside Chronicle"), and tapes a spiral notebook under Desk #3. On the cover she writes:
+In 1978 Marisol sent the club newsletter to her best friend. The last line said `WE SAVED YOUR CHAIR`. One flipped bit made it `WE SAWED YOUR CHAIR`. In ASCII `V` is `1010110` and `W` is `1010111`.
 
-> Keep this file alive. Pass it coast to coast, sysop to sysop, until every student can read it without a jar of quarters.
+The chair was in the room the whole time, with four legs. Everyone trusted the paper instead.
 
-Across twenty years and five generations of Creekside High students, Room 204 still has one shared phone line, one warm green/amber phosphor monitor, and forty minutes until the lab bell rings. Each era, a new student sysop opens the spiral notebook, checks the jar of quarters from the club bake sale, and carries `CLUB.TXT` one hub farther west through the real evolution of dial-up networking.
+**The plot is the lesson.** An error nobody checks gets bigger. So does one nobody admits. Students can see the flipped bit by typing `V` and then `W` in `LABCALC` option 3.
 
-## Cast of Room 204 (FICTION)
+## What the player knows, and when
 
-- **Marisol Vega (Founder, Class of '79):** Wrote Issue #1 of `CLUB.TXT` in 1978 on an acoustic coupler. By 1998 she runs the Pacific Gateway archive server in the Bay Area, waiting to see if Room 204's original newsletter ever makes it all the way across the country intact.
-- **Mr. Takahashi (Room 204 Lab Advisor):** Quiet, deadpan electronics teacher who guards the one phone line like a hawk, stashes emergency quarters in an old 35mm film canister, and never misses a chance to tap the wall clock when five minutes remain before the bell.
-- **"Tube-Sock" Terry (Rival Sysop, Oakridge Prep):** Cocky rival club president from across town with booster-club funding and a bad habit of leaving smug messages on regional boards (`STILL ON 300 BAUD CREEKSIDE?`). Answering Terry's hub challenges lets gutsy players risk time and patience for bonus quarters and score.
-- **The Three Student Roles (Playable):**
-  - **The Wirehead:** Hardware tinkerer with a soldering iron and spare resistors. Cuts static noise by 15% and gets a 1-quarter discount on hardware upgrades.
-  - **The Editor:** Keeper of clean prose and bake-sale proceeds. Starts with 22 quarters and 100% copy integrity, and earns a 1.25x score bonus for delivering near-spotless copy.
-  - **The Night Owl:** Holds an after-hours hall pass signed by the school janitor. Starts with 46 lab minutes and saves 1 quarter on off-peak store-and-forward relay routes.
+| Known from the start | Hidden until an ending |
+|---|---|
+| Terry's copy says `SAWED`, and it is wrong | What Marisol really wrote |
+| Mr. Takahashi ordered a cake that night | He lifted the extension to do it, and that click was the noise |
+| Ron posted something as message 42 | It was the true copy, public for 20 years. Nobody pressed Y |
 
-## The Five Chapters (`src/STORY.TXT`)
+## How the scenes connect
 
-1. **1978 - Desk #3 Notebook (Chicago):** Marisol boots the acoustic coupler while twenty-five callers fight over one Chicago hobbyist phone line.
-2. **1984 - The Night Relay (St. Louis):** A Room 204 alum running a St. Louis gateway promises to forward `CLUB.TXT` overnight if you can dodge a 4:00 AM node-list typo.
-3. **1988 - Over the Rockies (Denver):** Mr. Takahashi finds a dusty 9600-baud flyer in the supply closet while Terry boasts Oakridge Prep already left 1200 baud behind.
-4. **1993 - Free Code on the Prairie (Urbana):** CERN just put the web's software in the public domain, and Creekside alum Devon wants `CLUB.TXT` served as a live HTML page on campus.
-5. **1998 - Calling Marisol (Bay Area):** Twenty years after Issue #1, Marisol Vega's Pacific Gateway server opens a digital V.90 trunk. One last call completes the twenty-year relay.
+Each scene follows from the last by "but" or "so", never "and then".
 
-## Three Reactive Epilogues
+| Year | What happens |
+|---|---|
+| 1978 | The note is wrong, **but** Terry only trusts copies from far away, **so** the true one must cross the country |
+| 1984 | There is an inquiry, **but** looking at the chair needs a form that must be signed sitting down |
+| 1988 | Terry runs Chair Safety for the county. Its 40 chairs are locked up **so** nobody gets hurt |
+| 1993 | The state wants proof the chair was never sawed, **so** its lab tests the chair with a saw |
+| 1998 | Terry's feet hurt. Terry calls Marisol, **so** one call is left |
 
-When you complete Leg 5, Marisol's server checks the exact surviving text of `CLUB.TXT` and selects one of three endings:
+**Retries are part of the story.** Mr. Takahashi cannot retire until a clean copy arrives, so he keeps a list of students. After the first run on a disk, 1978 opens on one of six scenes in which the player is simply next.
 
-- **Perfect Archive (95% to 100% Integrity):** Marisol frames the spotless 20-year printout on the server room wall; Terry quietly asks for your AT init string.
-- **Battle-Scarred Classic (70% to 94% Integrity):** A handful of static scars survive from the copper trunks; Marisol laughs that you can still read the Missouri thunderstorm in paragraph two.
-- **Static Survivor (36% to 69% Integrity):** Half the vowels were chewed by line noise, yet every student in Room 204 cheers because the signal still crossed twenty years before the bell.
+## Endings
+
+The copy that arrives decides which last line Terry reads.
+
+- **95% or more:** `SAVED`. Mr. Takahashi confesses. The state sawed the chair, Marisol saved it, and Terry sits.
+- **70% to 94%:** `SA#ED`. The state opens an Office of the #. Somebody finally suggests asking Marisol. Mr. Takahashi nearly speaks.
+- **Below 70%:** `SAWED`. Since 1993 the wrong copy is accurate. Mr. Takahashi unpacks.
+- **A lost run:** the line stops at `P.S. TERRY - WE` and `NO CARRIER`.
+
+## Cast
+
+| Who | Wants | Flaw | Sounds like |
+|---|---|---|---|
+| **Terry** | To be asked what is wrong | Will not say so, and will not check | Evidence being filed. `I AM NOT ANGRY. I AM UPRIGHT.` |
+| **Marisol** | Terry back | Builds a network to avoid one phone call | An engineer changing the subject. `IT WAS EASIER TO REACH NEBRASKA.` |
+| **Mr. Takahashi** | To retire | Knows what happened and has not said it | Instructions that are nearly confessions. `NOBODY TOUCH THE PHONE.` |
+| **You** | To point at the chair | Always outranked | Plain sense |
+| **Ron** | One post deleted | Documents everything, understands none of it | Cheerful status updates |
+| **Walt** | Sleep | Keeps answering | The only good reader on the network |
+| **Greg** | To be cleared | Denies things nobody has raised | Alibis |
+| **The PA voice** | Linda, the librarian | Uses a public address system for private matters | Announcements that are not announcements |
+
+Kenji, Devon, Dale and Mrs. Halverson each have one job and do it badly.
+
+## Writing rules
+
+1. **Deadpan.** The narrator never knows it is funny.
+2. **Turn, do not tag.** The second half of a joke must reverse or worsen the first. A fact followed by a shrug is not a joke.
+3. **Objects do not have feelings.** At most two exceptions in the whole game.
+4. **A running joke must change each time.** If it only repeats, cut it.
+5. **Boards are threads.** A post answers the one above it, usually badly.
+6. **The target is never a kind of person.** It is people and institutions trusting a document over the thing in front of them.
+7. **Nothing borrowed.** No quotes, catchphrases or characters from films, shows or memes.
+8. **Protect the ending.** A lost run may not say what Marisol wrote or who made the noise.
+9. **Fit the screen.** Scenes and endings have at most 12 lines of 39 columns, with no commas or colons.

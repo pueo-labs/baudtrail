@@ -3,6 +3,7 @@
 // Pinned jsbasic commit: bff32795f65d19527b8d96f60e22734d119262dd
 // Tooling only; never a runtime dependency of the Apple IIe product.
 
+import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import vm from "node:vm";
@@ -12,6 +13,24 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(__dirname, "..");
 export const PINNED_JSBASIC_COMMIT = "bff32795f65d19527b8d96f60e22734d119262dd";
 
+// SHA-256 of the pinned files with LF line endings, so "pinned" is checked, not assumed.
+const JSBASIC_SHA256 = {
+  "basic.js": "b235a7b44556a284fe0569300e329af011da8f52a166bf7c443b79de17760364",
+  "dos.js": "e7ab43927fc9ddf6860871c46ba466d9797c08318803a35553b3945ae0dbb6f3"
+};
+const checkedDirs = new Set();
+export function checkJsbasic(dir) {
+  if (checkedDirs.has(dir)) return dir;
+  for (const [name, want] of Object.entries(JSBASIC_SHA256)) {
+    const text = fs.readFileSync(path.join(dir, name), "utf8").replace(/\r\n/g, "\n");
+    if (createHash("sha256").update(text).digest("hex") !== want) {
+      throw new Error(`${path.join(dir, name)} is not the file from jsbasic commit ${PINNED_JSBASIC_COMMIT}`);
+    }
+  }
+  checkedDirs.add(dir);
+  return dir;
+}
+
 export function resolveJsbasicDir() {
   const candidates = [
     process.env.JSBASIC_DIR,
@@ -20,7 +39,7 @@ export function resolveJsbasicDir() {
   ].filter(Boolean);
   for (const dir of candidates) {
     if (fs.existsSync(path.join(dir, "basic.js")) && fs.existsSync(path.join(dir, "dos.js"))) {
-      return dir;
+      return checkJsbasic(dir);
     }
   }
   throw new Error(
@@ -29,27 +48,33 @@ export function resolveJsbasicDir() {
   );
 }
 
+// A BASIC program picks these names, so none may reach outside the virtual disk folder.
+export function validateDosFilename(name) {
+  if (!name || typeof name !== "string") return null;
+  if (/[\/\\:\0]/.test(name) || name.includes("..") || name === "." || path.basename(name) !== name) {
+    throw new Error(`VFS rejected unsafe DOS 3.3 filename: ${name}`);
+  }
+  return name;
+}
+
+// The real path of a file on the virtual disk. A link could point anywhere, so links are refused.
+export function diskPath(root, name) {
+  const full = path.join(path.resolve(root), validateDosFilename(name) || "");
+  if (fs.lstatSync(full, { throwIfNoEntry: false })?.isSymbolicLink()) {
+    throw new Error(`VFS rejected unsafe DOS 3.3 filename: ${name} is a link`);
+  }
+  return full;
+}
+
 function createVfsStorage(vfsDir, writeThrough) {
   const mem = new Map();
   const PREFIX = "vfs/";
   const resolvedRoot = vfsDir ? path.resolve(vfsDir) : null;
 
-  function validateDosFilename(name) {
-    if (!name || typeof name !== "string") return null;
-    if (name.includes("/") || name.includes("\\") || name.includes("..") || name.includes("\0")) {
-      throw new Error(`VFS rejected unsafe DOS 3.3 filename: ${name}`);
-    }
-    const base = path.basename(name);
-    if (base !== name || base === "." || base === "..") {
-      throw new Error(`VFS rejected unsafe DOS 3.3 filename: ${name}`);
-    }
-    return base;
-  }
-
   function findRealFile(name) {
     if (!resolvedRoot || !fs.existsSync(resolvedRoot)) return null;
     const safe = validateDosFilename(name);
-    const direct = path.resolve(resolvedRoot, safe);
+    const direct = diskPath(resolvedRoot, safe);
     if (path.dirname(direct) !== resolvedRoot) {
       throw new Error(`VFS path traversal blocked: ${name}`);
     }
@@ -57,7 +82,7 @@ function createVfsStorage(vfsDir, writeThrough) {
     const upper = safe.toUpperCase();
     for (const entry of fs.readdirSync(resolvedRoot)) {
       if (entry.toUpperCase() === upper) {
-        const full = path.resolve(resolvedRoot, entry);
+        const full = diskPath(resolvedRoot, entry);
         if (path.dirname(full) === resolvedRoot && fs.statSync(full).isFile()) return full;
       }
     }
@@ -85,7 +110,7 @@ function createVfsStorage(vfsDir, writeThrough) {
       mem.set(key, String(val));
       if (writeThrough && resolvedRoot && key.startsWith(PREFIX)) {
         const fname = validateDosFilename(key.slice(PREFIX.length));
-        const target = path.resolve(resolvedRoot, fname);
+        const target = diskPath(resolvedRoot, fname);
         if (path.dirname(target) !== resolvedRoot) {
           throw new Error(`VFS path traversal blocked: ${fname}`);
         }

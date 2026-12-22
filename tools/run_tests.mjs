@@ -2,9 +2,10 @@
 // Runs all Applesoft unit tests and scripted E2E playthroughs on pinned jsbasic.
 
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { runBas } from "./run_bas.mjs";
+import { checkJsbasic, resolveJsbasicDir, runBas } from "./run_bas.mjs";
 import { makeTempDiskDir, playScripted } from "./play.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -53,39 +54,18 @@ console.log("\n=== E2E #1: Instructive First Failure ===");
 {
   const vfsDir = makeTempDiskDir();
   try {
-    // Title return -> Menu 1 (New Run) -> Seed 1978 -> Role 2 (Editor) -> Mode 3 (Fast)
-    // Repeatedly pick Route 1 (Direct), accept garble (2) on any static, choice 2 on events,
-    // 0 (no shop), C (continue), then return on post-mortem and 6 (quit).
-    // Feed a generous scripted queue for naive brute-force play:
-    const naiveInputs = [
-      "", "1", "1978", "2", "3"
-    ];
-    // Feed naive choices until post-mortem triggers, then return and quit:
-    for (let i = 0; i < 40; i += 1) {
-      naiveInputs.push("1", "2", "2", "2", "2", "2", "", "", "", "0", "C");
-    }
-    // Wait: let's build an exact interactive state-driven input test or clean sequence!
-    // Actually, let's trace exact prompts for Seed 1978 naive run first by running with a helper!
-    const res = await runBas({
-      sourcePath: BAUDTRAIL_BAS,
-      vfsDir,
-      writeThrough: true,
-      inputs: [
-        "",     // Title screen
-        "1",    // New run
-        "1978", // Seed
-        "2",    // Editor (22QT, 40M, 10PT)
-        "3",    // Classroom Fast
-        // Leg 1..4 naive brute-force: Direct Toll (1), accept garble (2), choice 2, hub 1, no shop (0), continue (C)
-        "1", "2", "2", "2", "2", "2", "", "1", "", "", "", "0", "C",
-        "1", "2", "2", "2", "2", "2", "", "1", "", "", "", "0", "C",
-        "1", "2", "2", "2", "2", "2", "", "1", "", "", "", "0", "C",
-        "1", "2", "2", "2", "2", "2", "", "1", "", "", "", "0", "C",
-        "",     // Post-mortem continue
-        "7"     // Quit
-      ]
+    // Always the direct call, always keep the damage, never shop: this must fail.
+    let menus = 0;
+    const res = await playScripted(vfsDir, (prompt) => {
+      if (prompt.includes("SELECT (1-7")) { menus += 1; return menus === 1 ? "1" : "7"; }
+      if (prompt.includes("PRESS RETURN")) return "";
+      if (prompt.includes("SEED:")) return "1978";
+      if (prompt.includes("ROLE") || prompt.includes("(1/2)")) return "2";
+      if (prompt.includes("MODE")) return "3";
+      if (prompt.includes("BUY ITEM")) return "0";
+      if (prompt.includes("CHOICE (C/S)")) return "C";
+      return "1";
     });
-    // Wait: because the exact number of static prompts depends on PRNG draws, let's check if queue worked!
     const hitPostMortem = res.output.includes("CARRIER LOST - LAB POST-MORTEM");
     const earnedBadge = res.output.includes("BADGE EARNED: FIRST POST-MORTEM!");
     assert(hitPostMortem, "Naive 300-baud daytime run triggers instructive Post-Mortem");
@@ -112,7 +92,7 @@ console.log("\n=== E2E #2: Full 5-Leg Strategic Victory ===");
     let benchStep = 0;
     const benchCmds = [
       "HELP", "AT", "ATI", "AT*70", "ATDT", "ATDT 555-0178",
-      "SETEC ASTRONOMY", "PASSPORT", "HACK THE PLANET", "JOSHUA", "2600",
+      "CAKE", "PRESS Y", "2600",
       "CALC", "2000", "ATH", "EXIT"
     ];
     const res = await playScripted(vfsDir, (prompt, out) => {
@@ -161,13 +141,13 @@ console.log("\n=== E2E #2: Full 5-Leg Strategic Victory ===");
     assert(res.output.includes("[VOICE] CAR-RI-ER DE-TECT-ED"), "Emitted retro voice cue on modem connect");
     assert(res.output.includes("[VOICE] CAR-RI-ER COM-PLETE"), "Emitted retro voice cue on victory");
     assert(res.output.includes("ROOM 204 LORE & QUICK STRATEGY CARD"), "Opened Main Menu Lore & Strategy Card");
-    assert(res.output.includes("CH 1 - DESK 3 NOTEBOOK (1978 FICTION)"), "Displayed Room 204 story chapter from STORY.TXT");
+    assert(res.output.includes("ROOM 204 - 1978 (FICTION)"), "Displayed the opening scene from STORY.TXT");
     assert(res.output.includes("SYSOP TACTICAL CARD - SEED 1978"), "Opened inline ? Sysop Tactical Card on route screen");
     assert(res.output.includes("PRICES INCLUDE 2QT 4M FOR YOUR MODEM"), "Route prices say what the modem adds");
     assert(res.output.includes("[CLEAN STREAK X"), "Triggered Clean Streak momentum bonus");
     assert(res.output.includes("CARRIER COMPLETE - PACIFIC GATEWAY!"), "Reached Pacific Gateway victory screen");
-    assert(res.output.includes("PERFECT ARCHIVE (1998 FICTION)"), "Displayed reactive Perfect Archive story epilogue");
-    assert(res.output.includes("OAKRIDGE PREP!") || res.output.includes("CARRIER SLIPPED!"), "Leg 3 hub ran the rival challenge");
+    assert(res.output.includes("P.S. TERRY - WE SAVED YOUR CHAIR."), "A clean copy delivers the true last line");
+    assert(res.output.includes("BEAT TERRY!") || res.output.includes("CARRIER SLIPPED!"), "Leg 3 hub ran the rival challenge");
     assert(res.output.includes("/16 BLOCKS MATCH."), "Checked the copy at a hub");
     assert(res.output.includes("GRADE: "), "Displayed Sysop letter grade on victory report card");
     assert(res.output.includes("FORECAST:"), "Displayed dynamic Line Forecast before route choice");
@@ -179,10 +159,8 @@ console.log("\n=== E2E #2: Full 5-Leg Strategic Victory ===");
     assert(res.output.includes("*70 CALL WAITING DISABLED"), "AT Command Bench handled AT*70");
     assert(res.output.includes("NO DIALTONE (USE ATDT 555-0178)"), "AT Command Bench safely handled bare ATDT");
     assert(res.output.includes("CONNECT 300 (SIMULATED - NO LINE)"), "AT Command Bench responded to ATDT");
-    assert(res.output.includes("TOO MANY SECRETS!"), "AT Bench unlocked Sneakers Easter Egg (SETEC ASTRONOMY)");
-    assert(res.output.includes("MY VOICE IS MY PASSPORT."), "AT Bench unlocked Sneakers voice Easter Egg (PASSPORT)");
-    assert(res.output.includes("HACK THE PLANET!"), "AT Bench unlocked Hackers Easter Egg (HACK THE PLANET)");
-    assert(res.output.includes("GREETINGS PROFESSOR."), "AT Bench unlocked WarGames Easter Egg (JOSHUA)");
+    assert(res.output.includes("IT WAS ORDERED BY PHONE IN 1978."), "The bench answers a hidden phrase (CAKE)");
+    assert(res.output.includes("YOU PRESSED Y."), "The bench answers a hidden phrase of two words (PRESS Y)");
     assert(res.output.includes("2600 HZ TONE?"), "AT Bench unlocked 2600 Hz Easter Egg");
     assert(res.output.includes("66.7 SEC"), "AT Command Bench 8N1 speed calculator computed 2000 chars at 300 baud");
     assert(fs.existsSync(path.join(vfsDir, "LOG1.TXT")), "Persisted LOG1.TXT to virtual DOS 3.3 disk");
@@ -290,6 +268,39 @@ console.log("\n=== Security Test: VFS Path Traversal & CRT Server Allow-List ===
   } finally {
     fs.rmSync(vfsDir, { recursive: true, force: true });
   }
+  // The same for the scripted player, driven only by game text: Control-D starts a DOS command.
+  const outside = fs.mkdtempSync(path.join(os.tmpdir(), "baudtrail-outside-"));
+  const target = path.join(outside, "KEEP.TXT");
+  fs.writeFileSync(target, "KEEP");
+  const evilDir = makeTempDiskDir();
+  try {
+    const rel = `../${path.basename(outside)}/KEEP.TXT`;
+    const program = path.join(evilDir, "EVIL.bas");
+    const blocked = [];
+    for (const cmd of [`DELETE ${rel}`, `OPEN ${rel}`]) {
+      fs.writeFileSync(program, `10 PRINT CHR$(4);"${cmd}"\n20 PRINT CHR$(4);"WRITE ${rel}"\n30 PRINT "GONE"\n40 PRINT CHR$(4);"CLOSE"\n`);
+      const r = await playScripted(evilDir, () => undefined, { program, noCache: true });
+      blocked.push(!r.ok && String(r.error).includes("unsafe DOS 3.3 filename"));
+    }
+    assert(blocked.every(Boolean) && fs.readFileSync(target, "utf8") === "KEEP", "The scripted player cannot delete or write outside its disk folder");
+    const events = path.join(evilDir, "EVENTS.TXT");
+    fs.writeFileSync(events, fs.readFileSync(events, "utf8").split("\n").map((l, i) => (i % 17 === 2 ? "\u0004DELETE CARDS.TXT" : l)).join("\n"));
+    const r = await playScripted(evilDir, (p, out) => (out.includes("BAD EVENTS.TXT") ? undefined
+      : p.includes("SELECT (1-7") ? "1" : p.includes("SEED:") ? "1978" : p.includes("MODE") ? "3" : p.includes("PRESS") ? "" : "2"));
+    assert(r.output.includes("BAD EVENTS.TXT") && fs.existsSync(path.join(evilDir, "CARDS.TXT")), "An events file with a hidden DOS command is refused, and the command does not run");
+  } finally {
+    fs.rmSync(outside, { recursive: true, force: true });
+    fs.rmSync(evilDir, { recursive: true, force: true });
+  }
+  const fake = fs.mkdtempSync(path.join(os.tmpdir(), "baudtrail-fake-"));
+  try {
+    for (const f of ["basic.js", "dos.js"]) fs.writeFileSync(path.join(fake, f), `${fs.readFileSync(path.join(resolveJsbasicDir(), f), "utf8")}//`);
+    let refused = false;
+    try { checkJsbasic(fake); } catch { refused = true; }
+    assert(refused, "A changed interpreter is refused");
+  } finally {
+    fs.rmSync(fake, { recursive: true, force: true });
+  }
   const crtHtml = fs.readFileSync(path.join(REPO_ROOT, "tools", "lab_crt.html"), "utf8");
   assert(!/https?:\/\//i.test(crtHtml), "lab_crt.html makes zero external network/CDN references");
   const crtSrv = fs.readFileSync(path.join(REPO_ROOT, "tools", "serve_crt.mjs"), "utf8");
@@ -316,8 +327,8 @@ console.log("\n=== E2E #5: Secret Chalkboard Seed 1992 ===");
       if (prompt.includes("CHOICE (C/S)")) return "S";
       return "";
     });
-    assert(res.ok && res.output.includes("SEED 1992 - TOO MANY SECRETS"), "Entering Chalkboard Seed 1992 triggered secret Room 204 whisper");
-    assert(res.output.includes("[VOICE] VER-I-FY ME"), "Seed 1992 emitted retro voice cue VER-I-FY ME");
+    assert(res.ok && res.output.includes("SEED 1992 - THE STATE LAB"), "Entering Chalkboard Seed 1992 triggered secret Room 204 whisper");
+    assert(res.output.includes("[VOICE] THIS IS ROU-TINE"), "Seed 1992 emitted retro voice cue THIS IS ROU-TINE");
   } finally {
     fs.rmSync(vfsDir, { recursive: true, force: true });
   }

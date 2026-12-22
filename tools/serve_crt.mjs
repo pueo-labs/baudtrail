@@ -38,7 +38,11 @@ function send(res, status, contentType, body) {
   res.end(body);
 }
 
+// A web page can point its own domain at 127.0.0.1, so answer only to local names.
+const LOCAL = new Set([`127.0.0.1:${PORT}`, `localhost:${PORT}`]);
+
 const server = http.createServer((req, res) => {
+  if (!LOCAL.has(req.headers.host)) return send(res, 403, "text/plain", "Forbidden");
   if (req.method !== "GET" && req.method !== "HEAD") {
     return send(res, 405, "text/plain", "Method Not Allowed");
   }

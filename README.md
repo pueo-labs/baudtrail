@@ -25,6 +25,8 @@ Captured directly from live execution of `src/BAUDTRAIL.bas` on the pinned host 
 | ![baudtrail lo-res title screen in green phosphor](docs/screenshots/01-title-lores.png) | ![baudtrail lo-res route map and carrier waveform in green phosphor](docs/screenshots/02-route-map.png) |
 | **A 300-baud transfer hits static** | **A sourced lab card** |
 | ![transfer screen asking whether to resend a damaged block](docs/screenshots/03-transfer-hud.png) | ![baudtrail sourced lab card H01 in amber phosphor](docs/screenshots/04-lab-card.png) |
+| **The story opens** | **A lab event** |
+| ![opening scene set in Room 204 in 1978, with a morning announcement](docs/screenshots/09-story.png) | ![lab event with two choices, each with a cost](docs/screenshots/10-event.png) |
 | **An era hub** | **After a failed run: where the leg went** |
 | ![hub terminal with four choices in green phosphor](docs/screenshots/05-hub-terminal.png) | ![ledger of quarters, minutes, patience and copy lost in each part of the leg](docs/screenshots/06-ledger.png) |
 | **`LABCALC`: find the lost packet and a path for it** | **`DILEMMA`: write your own event** |
@@ -36,7 +38,9 @@ School labs in the 1980s ran educational software on the Apple II, and much of i
 
 ## How it plays
 
-You carry the club newsletter through five eras of modems, one leg per era. Four things can run out: quarters, minutes, patience and the text itself.
+In 1978 Terry got a copy of the club newsletter by modem. It said `WE SAWED YOUR CHAIR`. Nobody did. The chair is right there. Terry quit anyway, and it gets worse for twenty years. You carry the true copy through five eras of modems, one leg per era, and how clean it arrives decides the ending.
+
+Four things can run out: quarters, minutes, patience and the text itself.
 
 1. **Pick a route.** The direct call is fast, costly and may be busy. The relay is cheap and slow. The careful route is the least noisy. The screen shows the full price and the risks first.
 2. **Send the file.** When static hits a block, pay to resend it or keep the damage.
@@ -47,12 +51,12 @@ A first run usually fails, on purpose. A ledger then shows where that leg's budg
 
 **Also on the disk**
 
-- **16 lab cards** of modem history, each with its source in [docs/history.md](docs/history.md). Invented people, clubs and boards are labeled `FICTION`; their story is in [docs/lore.md](docs/lore.md).
+- **16 lab cards** of modem history, each with its source in [docs/history.md](docs/history.md). Invented people, clubs and boards are labeled `FICTION`; their story is in [docs/lore.md](docs/lore.md), which spoils the ending.
 - **`LABCALC`**: hands-on tools for speed tables, 128-byte blocks, bits on the wire and toll costs, plus three drills on repairing a block, choosing a block size and routing around a fault.
 - **`DILEMMA`**: students write their own events, check a classmate's file and put the originals back. It refuses a choice that is never worse than the other.
 - **Class play**: everyone who enters the same 4-digit seed, role and choices gets the same trip. Finishing shows a 10-letter code with the score, which `LABCALC` reads back. It catches typing slips, not cheating.
 - **Three roles, three pacing modes, eight badges** and a top-five board. Save between legs; an interrupted write falls back to the last complete copy ([design](docs/design.md#save-and-logbook-store)).
-- **A Hayes `AT` command bench**, optional speaker sounds and 14 hidden nods to the era.
+- **A Hayes `AT` command bench**, optional speaker sounds and 17 hidden phrases.
 
 ## The language rule
 
@@ -69,7 +73,7 @@ An enhanced Apple IIe (65C02 at about 1.02 MHz) with 64K of RAM and one Disk II 
 
 - Applesoft program and variable space begins at `$0800`; DOS 3.3 occupies `$9600` to `$BFFF`; text and lo-res page 1 sits at `$0400` to `$07FF` ([Applesoft BASIC Programmer's Reference Manual, Volume 2, Appendix H](https://www.apple.asimov.net/documentation/programming/basic/49163108-Apple-II-Applesoft-BASIC-Programmer-s-Reference-Manual-Volume-2.pdf)).
 - Auxiliary memory on a 128K card is never used ([Apple IIe Technical Reference Manual](https://archive.org/details/Apple_IIe_Technical_Reference_Manual)).
-- With DOS 3.3 resident and no hi-res page in use, `$0801` to `$95FF` gives 36,863 bytes. The tokenized `BAUDTRAIL` program measures 24,464 bytes (inside the 24 KB / 24,576-byte budget), leaving 12,399 bytes free for variables, arrays and strings while chapters, lab cards, events, nodes, secrets and help pages stream from DOS 3.3 text files on disk.
+- With DOS 3.3 resident and no hi-res page in use, `$0801` to `$95FF` gives 36,863 bytes. The build fails if the tokenized `BAUDTRAIL` program passes 24,576 bytes, which leaves at least 12,287 bytes free for variables, arrays and strings while chapters, lab cards, events, nodes, secrets and help pages stream from DOS 3.3 text files on disk.
 
 ## The disk, local CRT player and build
 
@@ -114,7 +118,7 @@ Toolchain pins:
 - [PRINCIPLES.md](PRINCIPLES.md): goals and non-goals.
 - [ROADMAP.md](ROADMAP.md): wave-by-wave plan with runnable exit criteria.
 - [docs/design.md](docs/design.md): gameplay systems, modern features and DOS 3.3 data schemas.
-- [docs/lore.md](docs/lore.md): the Signal of Room 204 cast, chapter arc and reactive epilogues (FICTION).
+- [docs/lore.md](docs/lore.md): story, cast and writing rules (FICTION, with spoilers).
 - [docs/classroom-guide.md](docs/classroom-guide.md): 40-minute teacher lesson outline, chalkboard seeds and `LIST` exercises.
 - [docs/learning-check.md](docs/learning-check.md): before-and-after questions, scoring key and 2026 CSTA standards fit.
 - [docs/playtests.md](docs/playtests.md): protocol and log for real-hardware and first-time-player sessions.

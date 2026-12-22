@@ -110,8 +110,9 @@ for (const file of walkFiles(REPO_ROOT)) {
   const text = fs.readFileSync(file, "utf8");
   for (let i = 0; i < text.length; i += 1) {
     const code = text.codePointAt(i);
-    if (code > 127) {
-      fail(`${rel} contains non-ASCII character U+${code.toString(16).toUpperCase()} at offset ${i}`);
+    // Control-D would make DOS 3.3 run the rest of the line as a command.
+    if (code > 127 || code === 127 || (code < 32 && ![9, 10, 13].includes(code))) {
+      fail(`${rel} contains a non-ASCII or control character U+${code.toString(16).toUpperCase()} at offset ${i}`);
       break;
     }
   }

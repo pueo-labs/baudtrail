@@ -26,6 +26,15 @@ baudtrail is designed to fit inside a single 40-minute school computer lab perio
 4. **Rank by** score, then copy percent, then minutes left. Read them from the victory screen, since the Hall of Sysops on each floppy may hold older runs. A class code read by `LABCALC` `[8]` carries the score and copy percent, but not the minutes.
 5. **Debrief, 8 minutes.** The winner and one player who stopped early each name the decision that mattered most.
 
+## Discussion: one flipped bit (spoiler)
+
+Use this after someone reaches an ending.
+
+1. In `LABCALC` option 3, type `V`, then `W`. Which bit changed? (The lowest one, so it is sent first.)
+2. The 1978 printout said `SAWED`. The master disk says `SAVED`. How could Terry have known the copy was wrong? (Ask for it again, run a checksum, or look at the chair.)
+3. Would XMODEM have caught it? (Yes. One changed character changes the block's checksum, so the receiver asks for the block again.)
+4. Which other one-letter changes turn a sentence into a different, believable one? Those are the errors nobody reports.
+
 ## Hands-on Applesoft `LIST` exercises
 
 Because both `BAUDTRAIL` and `LABCALC` are plain, student-readable Applesoft BASIC programs with `REM` section headers and a variable dictionary at the top:
@@ -36,5 +45,5 @@ Because both `BAUDTRAIL` and `LABCALC` are plain, student-readable Applesoft BAS
 4. **Find it or fix it:** `RUN LABCALC`, pick `[5] BLOCK REPAIR DRILL`. Let students play both faults, then ask why the two copies ended as they did. Do not explain first.
 5. **Design the protocol:** `RUN LABCALC`, pick `[6] BLOCK SIZE LAB`. Pairs race to the lowest average on the quiet line, then the noisy one, and explain why one size does not win both. `LIST 6000-6250` shows the arithmetic. Extension: change `1000` in line 6030 and predict the new best size before running it.
 6. **Send it another way:** `RUN LABCALC`, pick `[7] PACKET PATH DRILL`. Ask why path B saved only one of the two notes, and what they would build so that it saves both.
-7. **Write a dilemma:** `RUN DILEMMA`, pick `[2]`. Pairs write one trade-off from their own school day, choose `[A]` so every run meets it, and swap floppies. The program refuses a choice that is never worse, which is the whole design lesson. Use a copy of the disk; option `[3]` puts the original events back.
+7. **Write a dilemma:** `RUN DILEMMA`, pick `[2]`. Pairs write one trade-off from their own school day, choose `[A]` so every run meets it, and swap floppies. The program refuses a choice that is never worse, which is the whole design lesson. Before playing a classmate's `EVENTS.TXT`, check it with option `[1]`. Use a copy of the disk; option `[3]` puts the original events back.
 8. **Read the primary sources:** Pair each unlocked Lab Card ID (`H01` through `H16`) with its full citation in [docs/history.md](history.md).
