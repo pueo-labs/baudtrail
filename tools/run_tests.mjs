@@ -91,7 +91,7 @@ console.log("\n=== E2E #2: Full 5-Leg Strategic Victory ===");
     let benchStep = 0;
     const benchCmds = [
       "HELP", "AT", "ATI", "AT*70", "ATDT", "ATDT 555-0178",
-      "SETEC ASTRONOMY", "PASSPORT", "HACK THE PLANET", "JOSHUA", "2600",
+      "CAKE", "PRESS Y", "2600",
       "CALC", "2000", "ATH", "EXIT"
     ];
     const res = await playScripted(vfsDir, (prompt, out) => {
@@ -146,7 +146,7 @@ console.log("\n=== E2E #2: Full 5-Leg Strategic Victory ===");
     assert(res.output.includes("[CLEAN STREAK X"), "Triggered Clean Streak momentum bonus");
     assert(res.output.includes("CARRIER COMPLETE - PACIFIC GATEWAY!"), "Reached Pacific Gateway victory screen");
     assert(res.output.includes("P.S. TERRY - WE SAVED YOUR CHAIR."), "A clean copy delivers the true last line");
-    assert(res.output.includes("OAKRIDGE PREP!") || res.output.includes("CARRIER SLIPPED!"), "Leg 3 hub ran the rival challenge");
+    assert(res.output.includes("BEAT TERRY!") || res.output.includes("CARRIER SLIPPED!"), "Leg 3 hub ran the rival challenge");
     assert(res.output.includes("/16 BLOCKS MATCH."), "Checked the copy at a hub");
     assert(res.output.includes("GRADE: "), "Displayed Sysop letter grade on victory report card");
     assert(res.output.includes("FORECAST:"), "Displayed dynamic Line Forecast before route choice");
@@ -158,10 +158,8 @@ console.log("\n=== E2E #2: Full 5-Leg Strategic Victory ===");
     assert(res.output.includes("*70 CALL WAITING DISABLED"), "AT Command Bench handled AT*70");
     assert(res.output.includes("NO DIALTONE (USE ATDT 555-0178)"), "AT Command Bench safely handled bare ATDT");
     assert(res.output.includes("CONNECT 300 (SIMULATED - NO LINE)"), "AT Command Bench responded to ATDT");
-    assert(res.output.includes("TOO MANY SECRETS!"), "AT Bench unlocked Sneakers Easter Egg (SETEC ASTRONOMY)");
-    assert(res.output.includes("MY VOICE IS MY PASSPORT."), "AT Bench unlocked Sneakers voice Easter Egg (PASSPORT)");
-    assert(res.output.includes("HACK THE PLANET!"), "AT Bench unlocked Hackers Easter Egg (HACK THE PLANET)");
-    assert(res.output.includes("GREETINGS PROFESSOR."), "AT Bench unlocked WarGames Easter Egg (JOSHUA)");
+    assert(res.output.includes("IT WAS ORDERED BY PHONE IN 1978."), "The bench answers a hidden phrase (CAKE)");
+    assert(res.output.includes("YOU PRESSED Y."), "The bench answers a hidden phrase of two words (PRESS Y)");
     assert(res.output.includes("2600 HZ TONE?"), "AT Bench unlocked 2600 Hz Easter Egg");
     assert(res.output.includes("66.7 SEC"), "AT Command Bench 8N1 speed calculator computed 2000 chars at 300 baud");
     assert(fs.existsSync(path.join(vfsDir, "LOG1.TXT")), "Persisted LOG1.TXT to virtual DOS 3.3 disk");
@@ -295,8 +293,8 @@ console.log("\n=== E2E #5: Secret Chalkboard Seed 1992 ===");
       if (prompt.includes("CHOICE (C/S)")) return "S";
       return "";
     });
-    assert(res.ok && res.output.includes("SEED 1992 - TOO MANY SECRETS"), "Entering Chalkboard Seed 1992 triggered secret Room 204 whisper");
-    assert(res.output.includes("[VOICE] VER-I-FY ME"), "Seed 1992 emitted retro voice cue VER-I-FY ME");
+    assert(res.ok && res.output.includes("SEED 1992 - THE STATE LAB"), "Entering Chalkboard Seed 1992 triggered secret Room 204 whisper");
+    assert(res.output.includes("[VOICE] THIS IS ROU-TINE"), "Seed 1992 emitted retro voice cue THIS IS ROU-TINE");
   } finally {
     fs.rmSync(vfsDir, { recursive: true, force: true });
   }

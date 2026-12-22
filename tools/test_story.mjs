@@ -20,12 +20,12 @@ const lostText = (r) => r.unread.filter((l) => !/^( LEG \d\/5 |QT:-?\d+ MN:|MDM:
 const raw = fs.readFileSync(path.join(SRC, "STORY.TXT"), "utf8").trim().split("\n");
 const pages = [];
 for (let i = 1; i < raw.length; i += Number(raw[i]) + 1) pages.push(raw.slice(i + 1, i + 1 + Number(raw[i])));
-const announcements = pages.slice(9, 29).map((p) => p[0]);
+const announcements = pages.slice(18).map((p) => p[0]);
 
 const flips = (a, b) => (a.charCodeAt(0) ^ b.charCodeAt(0)).toString(2).replace(/0/g, "").length;
 assert(flips("V", "W") === 1, "V and W are one bit apart in ASCII, as the ending says");
-assert(pages.length === Number(raw[0]) && announcements.length === 20 && new Set(announcements).size === 20, "5 scenes, the newsletter, 3 endings, 20 announcements and the fading lines");
-assert(pages.slice(0, 5).concat(pages.slice(6, 9)).every((p) => p.join("\n").includes("(FICTION)")), "Every scene and ending is labeled FICTION");
+assert(pages.length === Number(raw[0]) && announcements.length === 20 && new Set(announcements).size === 20, "Every page is where the program looks, with 20 different announcements");
+assert(pages.slice(0, 11).concat(pages.slice(12, 15)).every((p) => p.join("\n").includes("(FICTION)")), "Every scene and ending is labeled FICTION");
 
 // AC SD SN RL PM LG QT MN PT IG MD XM HY CW V4 HZ SC FS CS: start at leg 5 with a chosen copy.
 async function finish(copy) {
@@ -58,7 +58,7 @@ for (const start of [100, 90, 85, 70, 64, 60, 45]) {
 }
 assert(wrong.length === 0 && seen.size === 3, `The delivered copy picks each of the three endings ${wrong.join(" | ")}`);
 
-// Lose three times on one disk with one seed: the scene repeats, the announcements must not.
+// Lose three times on one disk with one seed: a retry must open on a scene not seen yet.
 const dir = makeTempDiskDir();
 try {
   let menus = 0;
@@ -71,10 +71,13 @@ try {
     return p.includes("(C/S)") ? "C" : p.includes("(1/2)") ? "2" : "1";
   });
   const lines = r.output.split("\n");
-  const first = [...lines.keys()].filter((i) => lines[i] === pages[0][0]).map((i) => lines.slice(i).find((l) => announcements.includes(l)));
-  assert(r.ok && first.length === 3 && new Set(first).size === 3, `Three runs of one seed open with three different announcements ${JSON.stringify(first)}`);
+  const openings = [pages[0], ...pages.slice(5, 11)].map((p) => p[0]);
+  const first = lines.filter((l) => openings.includes(l));
+  assert(r.ok && first.length === 3 && first[0] === openings[0] && new Set(first).size === 3, `The first run gets the full opening, retries get new ones ${JSON.stringify(first)}`);
+  const eraOf = lines.flatMap((l, i) => (announcements.includes(l) ? [[Math.floor(announcements.indexOf(l) / 4) + 1, Number(/LEG (\d)/.exec(lines.slice(0, i).reverse().find((x) => x.startsWith(" LEG ")))[1])]] : []));
+  assert(eraOf.length > 5 && eraOf.every(([a, b]) => a === b), "Announcements stay in their own era, so running stories happen in order");
   const lost = r.output.split("CARRIER LOST").slice(1);
-  assert(lost.length === 3 && lost.every((t) => t.includes("P.S. TERRY - WE\nNO CARRIER")) && !/SAVED YOUR|SAWED/.test(r.output), "A lost run stops at the last line and gives nothing away");
+  assert(lost.length === 3 && lost.every((t) => t.includes("P.S. TERRY - WE\nNO CARRIER")) && !/SAVED YOUR|PICKED UP THE/.test(r.output), "A lost run stops at the last line and does not say who did it or what she wrote");
   assert(lostText(r).length === 0, `Nothing scrolls away unread ${lostText(r).slice(0, 3)}`);
 } finally {
   fs.rmSync(dir, { recursive: true, force: true });
