@@ -11,7 +11,8 @@ Use a scratch copy of the disk. Record date, machine, drive, DOS 3.3 source and 
 3. Save between legs, restart, and resume. Compare every number in the status lines.
 4. Save again and switch the machine off while the drive light is on. Restart and note what the menu says and which run loads. Repeat ten times.
 5. Cover the write-protect notch and save. The game should report the failure and continue.
-6. `LOAD BAUDTRAIL`, `LIST`, and look for lines that differ from `src/BAUDTRAIL.bas`.
+6. `RUN DILEMMA`, pick `[1]` and time the check of `EVENTS.TXT`. Then write one dilemma and meet it in the game.
+7. `LOAD BAUDTRAIL`, `LIST`, and look for lines that differ from `src/BAUDTRAIL.bas`.
 
 ## First-time players
 

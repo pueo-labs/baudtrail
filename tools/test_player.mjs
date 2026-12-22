@@ -94,6 +94,14 @@ try {
   await until("TOTAL LAB RUNS ON DISK: 1");
   assert(true, "The logbook survives closing and reopening the page");
   assert(await evaluate('localStorage.getItem("vfs/EVENTS.TXT").includes("MY%20OWN") && !localStorage.getItem("vfs/EVENTS.ORG").includes("MY%20OWN")'), "Student events survive a reload, with the original kept beside them");
+  // DILEMMA reads the keyboard with GET, one key at a time.
+  await evaluate('(() => { const s = document.getElementById("progSel"); s.value = "DILEMMA.bas"; s.dispatchEvent(new Event("change")); })()');
+  await until("SELECT (1-3/Q)"); await answer("2"); await until("WHICH LEG"); await answer("1");
+  await until("EVENT (1-5/A"); await answer("A"); await until("TITLE:"); await answer("Coach, wait");
+  await until("HAS A COMMA"); await answer("Coach waits");
+  assert((await until("STORY LINE 1:")).includes("STORY LINE 1:"), "Typed lines reach a program that reads one key at a time");
+  await answer(""); await until("SELECT (1-3/Q)"); await answer("Q");
+  assert((await until("DILEMMA CLOSED.")).includes("DILEMMA CLOSED."), "The last words of a program are announced too");
   assert(problems.length === 0, `No script errors ${problems.join("; ")}`);
   const outside = [...requests].filter((u) => !u.startsWith("file:") && !u.startsWith("data:"));
   assert(outside.length === 0, `Makes no network requests ${outside.join(" ")}`);

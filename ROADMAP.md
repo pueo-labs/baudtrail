@@ -103,7 +103,7 @@ Emulator and real-hardware playtests happen locally with the tester's own ROMs a
 - Every lab event is labeled FICTION on screen. The label used to be cut off by the 40-column header.
 - The browser version announces only new text, describes its pictures and shows where the keyboard is.
 
-**Exit:** all 309 one-letter slips and neighbor swaps of a sample code are caught; each broken events file gets its own message; a written dilemma shows up in the game; a full disk leaves the old events in place.
+**Exit:** all 309 one-letter slips and neighbor swaps of a sample code are caught; each broken events file gets its own message; a written dilemma shows up in the game; a full or locked disk leaves the old events in place; `1E99` at any prompt never stops a program.
 
 ## Wave 6 (Stage 5): lab playtest and real Apple IIe run [NEXT]
 

@@ -41,6 +41,10 @@ const FILES = {
   "LINE 8 MUST BE -20 TO 20": edit(8, "-21"),
   "LINE 18 IS NOT A GEAR WORD": edit(18, "TOASTER"),
   "LINE 18 CHOICE 2 IS NEVER WORSE": edit(8, "-9"),
+  "LINE 7 MUST BE A WHOLE NUMBER ": edit(7, "1E99"),
+  "LINE 1 MUST BE A COUNT 1 TO 25 ": edit(1, "1E99"),
+  "LINE 4 STARTS WITH A SPACE": edit(4, "  "),
+  "LINE 426 NEEDS A RETURN AT THE END": shipped.trimEnd(),
   "FILE ENDS TOO SOON": shipped.split("\n").slice(0, 400).join("\n"),
   "MORE LINES THAN THE COUNT SAYS": `${shipped}EXTRA\n`,
   "NO SUCH FILE, OR IT IS EMPTY.": null
@@ -59,7 +63,7 @@ for (const romResume of [false, true]) {
     const dir = makeTempDiskDir();
     if (text !== null) fs.writeFileSync(path.join(dir, "MINE.TXT"), text);
     const out = await run(dir, ["1", "MINE.TXT", "", "Q"], { romResume });
-    if (!out.includes(message) || !out.includes("DILEMMA CLOSED.")) missed.push(`${message} -> ${out.slice(out.indexOf("READING"), out.indexOf("READING") + 300)}`);
+    if (!out.includes(message.trim()) || !out.includes("DILEMMA CLOSED.")) missed.push(`${message} -> ${out.slice(out.indexOf("READING"), out.indexOf("READING") + 300)}`);
     if (read(dir, "EVENTS.TXT") !== shipped) missed.push(`${message} changed EVENTS.TXT`);
     fs.rmSync(dir, { recursive: true, force: true });
   }
@@ -97,6 +101,19 @@ for (const romResume of [false, true]) {
   oneSided.splice(oneSided.length - 4, 0, "");
   const out = await run(dir, oneSided.slice(0, 19).concat(["", "", "", "Q"]));
   assert(out.includes("CHOICE 1 IS NEVER WORSE") && read(dir, "EVENTS.TXT") === shipped, "A one-sided dilemma is sent back, and stopping saves nothing");
+  // INPUT would keep only the text before the comma, and see ", THEN" as an empty line.
+  const commas = [...MINE]; commas.splice(3, 0, "COACH, NEEDS IT", ", THEN", "GAME: NIGHT");
+  const kept = await run(dir, commas.map((x) => (x === "Y" ? "N" : x)));
+  assert((kept.match(/HAS A COMMA COLON OR QUOTE/g) || []).length === 3 && kept.includes("LAB EVENT (FICTION)                   \nTHE COACH NEEDS THE PHONE\n"), "A comma or colon is refused with a reason, not cut off");
+  const erased = [...MINE]; erased[3] = "XY\b\b\bTHE COACHX\x7f NEEDS THE PHONE";
+  assert((await run(dir, erased.map((x) => (x === "Y" ? "N" : x)))).includes("\nTHE COACH NEEDS THE PHONE\n"), "The left arrow and DELETE keys erase");
+  const odd = await run(dir, ["2", "1E99", "2", "1", "1E99", "2", "1", "A", "T", "S", "S", "C", "1E99", "", "", "Q"]);
+  assert(odd.includes("DILEMMA CLOSED."), "1E99 at any number prompt is refused, not a crash");
+  const bad = edit(100, "WAIT, WHAT");
+  fs.writeFileSync(path.join(dir, "EVENTS.TXT"), bad);
+  const refused = await run(dir, ["2", "", "Q"]);
+  assert(refused.includes("IT HAS PROBLEMS.") && read(dir, "EVENTS.TXT") === bad, "A damaged file is not written over");
+  fs.writeFileSync(path.join(dir, "EVENTS.TXT"), shipped);
   const no = await run(dir, MINE.map((x) => (x === "Y" ? "N" : x)));
   assert(no.includes("NOTHING SAVED.") && read(dir, "EVENTS.TXT") === shipped, "Answering N saves nothing");
   fs.rmSync(dir, { recursive: true, force: true });
@@ -112,7 +129,12 @@ for (const romResume of [false, true]) {
       return undefined;
     }
   });
-  assert(out.includes("DISK ERROR 9") && out.includes("EVENTS.TXT IS UNCHANGED.") && read(dir, "EVENTS.TXT") === shipped, `${romResume ? "ROM" : "Host"} RESUME: a full disk leaves EVENTS.TXT alone`);
+  assert(out.includes("DISK ERROR 9") && out.includes("EVENTS.TXT IS UNCHANGED.") && read(dir, "EVENTS.TXT") === shipped && !fs.existsSync(path.join(dir, "EVENTS.NEW")), `${romResume ? "ROM" : "Host"} RESUME: a full disk leaves EVENTS.TXT alone and no partial file`);
+  const locked = await run(dir, MINE, {
+    romResume,
+    onDiskDelete(name, basic) { if (name === "EVENTS.TXT") throw new basic.RuntimeError("File locked", 10); }
+  });
+  assert(locked.includes("TYPE UNLOCK EVENTS.TXT") && locked.includes("EVENTS.TXT IS UNCHANGED.") && read(dir, "EVENTS.TXT") === shipped && !fs.existsSync(path.join(dir, "EVENTS.NEW")), "A locked file gets the right advice");
   fs.rmSync(dir, { recursive: true, force: true });
 }
 process.exit(failures > 0 ? 1 : 0);

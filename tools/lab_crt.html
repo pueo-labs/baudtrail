@@ -164,6 +164,22 @@
     </div>
   </div>
 
+<script>
+// jsbasic hands over each character of a file through setTimeout(fn, 0), which browsers
+// slow to 4 ms. A message channel has no such floor, so reading a file is quick.
+(() => {
+  const later = window.setTimeout.bind(window);
+  const channel = new MessageChannel();
+  const queue = [];
+  channel.port1.onmessage = () => queue.shift()();
+  window.setTimeout = (fn, ms, ...args) => {
+    if (ms) return later(fn, ms, ...args);
+    queue.push(() => fn(...args));
+    channel.port2.postMessage(0);
+    return 0;
+  };
+})();
+</script>
 <script src="/jsbasic/basic.js"></script>
 <script src="/jsbasic/dos.js"></script>
 <script>
@@ -487,16 +503,25 @@
     getKeyboardRegister() { return 0; }, clearKeyboardStrobe() { return 0; },
     readLine(cb, prompt) {
       if (prompt) tty.writeString(prompt);
+      announce(prompt);
+      pendingReadLine = cb;
+    },
+    // GET takes one key. Let the player type a line, then hand it over key by key.
+    readChar(cb) {
+      if (typedKeys.length > 0) { const key = typedKeys.shift(); setTimeout(() => cb(key), 0); return; }
+      announce();
+      pendingReadChar = cb;
+    }
+  };
+  let typedKeys = [];
+  function announce(prompt) {
       renderCRT();
       const picture = PICTURES.find(([cue]) => (prompt || "").includes(cue));
       const said = spoken.split("\n").map((l) => l.trimEnd()).filter((l) => /[A-Z0-9]/i.test(l));
       document.getElementById("screenText").textContent = [...(picture ? [picture[1]] : []), ...said].join("\n");
       spoken = "";
-      pendingReadLine = cb;
       document.getElementById("cmdInput").focus();
-    },
-    readChar(cb) { renderCRT(); pendingReadChar = cb; }
-  };
+  }
 
   const lores = {
     clear() { loresPixels.fill(0); },
@@ -543,6 +568,7 @@
   }
 
   let runToken = 0;
+  let drawing = false;
   async function bootProgram(progName) {
     runToken += 1;
     const myToken = runToken;
@@ -555,7 +581,7 @@
     chars.fill(" "); styles.fill(0); loresPixels.fill(0);
     dispState.graphics = false;
     tty.textWindow = { left: 0, width: 40, top: 0, height: 24 };
-    cx = 0; cy = 0; lineBuf = ""; spoken = "";
+    cx = 0; cy = 0; lineBuf = ""; spoken = ""; typedKeys = [];
     SFX.diskClick();
     runningProgram = basic.compile(src);
     runningProgram.init({ tty, hires, hires2: hires, lores, display, paddle: () => 0 });
@@ -564,19 +590,20 @@
     function driver() {
       if (myToken !== runToken) return;
       let st = basic.STATE_RUNNING;
-      let n = 120;
+      let n = progName === "BAUDTRAIL.bas" ? 120 : 3000; // the game is paced, the tools are not
       while (st === basic.STATE_RUNNING && n > 0) {
         try { st = runningProgram.step(driver); }
         catch (err) {
+          announce();
           document.getElementById("status").textContent = "Error: " + (err.message || err);
           renderCRT();
           return;
         }
         n -= 1;
       }
-      renderCRT();
+      if (!drawing) { drawing = true; requestAnimationFrame(() => { drawing = false; renderCRT(); }); }
       if (st === basic.STATE_RUNNING) setTimeout(driver, 4);
-      else if (st === basic.STATE_STOPPED) document.getElementById("status").textContent = "Program ended. Click Reboot to restart.";
+      else if (st === basic.STATE_STOPPED) { announce(); document.getElementById("status").textContent = "Program ended. Click Reboot to restart."; }
     }
     setTimeout(driver, 0);
   }
@@ -597,7 +624,9 @@
     } else if (pendingReadChar) {
       const cb = pendingReadChar;
       pendingReadChar = null;
-      setTimeout(() => cb(val.charAt(0) || "\r"), 0);
+      typedKeys = [...val, "\r"];
+      const key = typedKeys.shift();
+      setTimeout(() => cb(key), 0);
     }
   });
 

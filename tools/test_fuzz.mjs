@@ -9,7 +9,7 @@ import { makeTempDiskDir, playScripted } from "./play.mjs";
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const GAMES = 25;
-const JUNK = ["", "0", "1", "2", "3", "4", "5", "6", "7", "8", "-1", "1.5", "1E9", "99999999999", "65536", "R", "K", "C", "S", "N", "Y",
+const JUNK = ["", "0", "1", "2", "3", "4", "5", "6", "7", "8", "-1", "1.5", "1E9", "1E99", "9E9999", "99999999999", "65536", "R", "K", "C", "S", "N", "Y",
   "H", "?", "y", " ", ",", "A,B", "1:2", "\"", "ABC", "HELP", "ATDT", "CALC", "x".repeat(200)];
 // Redrawn on every screen, so losing one copy loses nothing.
 const REDRAWN = /^( LEG \d\/5 |QT:-?\d+ MN:|MDM:|-{39}$|\?REENTER|\?EXTRA IGNORED|\?+$)/;
@@ -34,7 +34,7 @@ for (const lane of lanes) {
     try {
       const res = await playScripted(dir, (prompt, out) => {
         for (const line of out.slice(last).split("\n")) {
-          if (line.length > 39 && !line.includes("xxxx") && !/[:?>] /.test(line)) wide.add(line);
+          if (line.length > 39 && !/xxxx/i.test(line) && !/[:?>] /.test(line)) wide.add(line);
         }
         last = out.length;
         steps += 1;
