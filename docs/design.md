@@ -101,7 +101,7 @@ All files live in `src/` as plain ASCII text and are written to `baudtrail.dsk` 
 - `EVENTS.TXT`: `count` followed by 25 era dilemmas (5 per leg: leg, event title, 2 prompt lines, choice A label + deltas + outcome line, choice B label + deltas + outcome line, hazard tag). The game prints `(FICTION)` above every event, so titles do not carry it.
 - `EVENTS.ORG`: the same file, written at build time so `DILEMMA` can restore it.
 - `PAGES.TXT`: page count, then for each page a line count and its lines (five hub screens and a damaged HTTP reply, the lore card, four post-mortem lessons, the badge names, the role, pacing and hub menus, the first-run briefing and the save prompt).
-- `STORY.TXT`: the same page layout. Pages 1 to 5 are the opening scenes, 6 the newsletter, 7 to 9 the endings, 10 to 29 the morning announcements and 30 to 32 the fading-carrier lines. The announcement depends on the seed, the leg and the number of runs on the disk, so a retry gets new jokes while the game itself stays the same.
+- `STORY.TXT`: the same page layout. Pages 1 to 5 are the opening scenes, 6 to 11 the openings for a retry, 12 the newsletter, 13 to 15 the endings, 16 to 18 the fading-carrier lines and 19 to 38 the morning announcements, four per era. Retry openings and announcements depend on the number of runs on the disk, so a retry reads differently while the game itself stays the same.
 - `SAVE1.TXT`, `SAVE2.TXT`: `BTSAVE4`, generation, 19 whole numbers, checksum.
 - `LOG1.TXT`, `LOG2.TXT`: `BTLOG3`, generation, 23 whole numbers, checksum. Cards and badges are bit fields; Hall initials are packed three characters to a number.
 

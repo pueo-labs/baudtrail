@@ -116,16 +116,18 @@ Every screen of a losing and a winning run was read in order, looking for anythi
 
 **Exit:** in 80 seeded games, every price paid and every event result matches what the screen said.
 
-## Wave 14: one bit [DONE]
+## Wave 14: the chair [DONE]
 
-The old characters were labels, the jokes did not build, and nothing explained why the newsletter mattered.
+The old characters were labels, the jokes did not build, and nothing explained why the newsletter mattered. A first rewrite was read cold by five critics with different comic ears, then rebuilt from what they agreed on.
 
-- **One idea drives the story:** a single flipped bit in 1978 turned one word into another and started a 20-year feud. How clean a copy the player delivers picks the ending.
-- Five opening scenes, three endings, 25 rewritten events with the same costs as before, and running jokes that change every era.
-- 20 morning announcements rotate on each retry, so losing does not replay the same jokes.
+- **One flipped bit drives the story.** A wrong letter in 1978 grows into a state agency, and how clean a copy the player delivers picks one of three endings.
+- Eight characters who each want something and sound different. The message boards are now real threads.
+- 25 rewritten events with the same costs as before, 20 announcements in era order, and 17 hidden phrases about this cast instead of film quotes.
+- **Losing is part of the story.** Retries open on one of six new scenes, and every way to lose has its own joke above the lesson.
 - From leg 3, players with V.42 face a fading carrier that error correction cannot fix ([issue 18](https://github.com/pueo-labs/baudtrail/issues/18)).
+- The balance check plays 100 seeds per strategy instead of 20.
 
-**Exit:** tests confirm the bit, all three endings, the rotation, that a lost run spoils nothing, and that no text scrolls away unread. Whether it is funny needs people ([issue 4](https://github.com/pueo-labs/baudtrail/issues/4)).
+**Exit:** tests confirm the bit, all three endings, fresh retries, announcements in order, that a lost run spoils nothing, and that no text scrolls away unread. Whether it is funny needs people ([issue 4](https://github.com/pueo-labs/baudtrail/issues/4)).
 
 ## Wave 6 (Stage 5): lab playtest and real Apple IIe run [NEXT]
 

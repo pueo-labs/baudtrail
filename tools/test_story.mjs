@@ -77,7 +77,7 @@ try {
   const eraOf = lines.flatMap((l, i) => (announcements.includes(l) ? [[Math.floor(announcements.indexOf(l) / 4) + 1, Number(/LEG (\d)/.exec(lines.slice(0, i).reverse().find((x) => x.startsWith(" LEG ")))[1])]] : []));
   assert(eraOf.length > 5 && eraOf.every(([a, b]) => a === b), "Announcements stay in their own era, so running stories happen in order");
   const lost = r.output.split("CARRIER LOST").slice(1);
-  assert(lost.length === 3 && lost.every((t) => t.includes("P.S. TERRY - WE\nNO CARRIER")) && !/SAVED YOUR|PICKED UP THE/.test(r.output), "A lost run stops at the last line and does not say who did it or what she wrote");
+  assert(lost.length === 3 && lost.every((t) => t.includes("P.S. TERRY - WE\nNO CARRIER")) && !/SAVED YOUR|CLICK WAS ME/.test(r.output), "A lost run stops at the last line and does not say who did it or what she wrote");
   assert(lostText(r).length === 0, `Nothing scrolls away unread ${lostText(r).slice(0, 3)}`);
 } finally {
   fs.rmSync(dir, { recursive: true, force: true });

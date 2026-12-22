@@ -31,7 +31,7 @@ baudtrail is designed to fit inside a single 40-minute school computer lab perio
 Use this after someone reaches an ending.
 
 1. In `LABCALC` option 3, type `V`, then `W`. Which bit changed? (The lowest one, so it is sent first.)
-2. The 1978 printout said `SAWED`. The master disk says `SAVED`. How could Terry have known the copy was wrong?
+2. The 1978 printout said `SAWED`. The master disk says `SAVED`. How could Terry have known the copy was wrong? (Ask for it again, run a checksum, or look at the chair.)
 3. Would XMODEM have caught it? (Yes. One changed character changes the block's checksum, so the receiver asks for the block again.)
 4. Which other one-letter changes turn a sentence into a different, believable one? Those are the errors nobody reports.
 

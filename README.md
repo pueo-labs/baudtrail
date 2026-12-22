@@ -38,7 +38,7 @@ School labs in the 1980s ran educational software on the Apple II, and much of i
 
 ## How it plays
 
-Your computer club has one phone line and two chairs. In 1978 its co-founder quit over the newsletter, and nobody knows why. You carry that newsletter through five eras of modems, one leg per era, and the copy you deliver decides how the story ends.
+In 1978 Terry got a copy of the club newsletter by modem. It said `WE SAWED YOUR CHAIR`. Nobody did. The chair is right there. Terry quit anyway, and it gets worse for twenty years. You carry the true copy through five eras of modems, one leg per era, and how clean it arrives decides the ending.
 
 Four things can run out: quarters, minutes, patience and the text itself.
 
@@ -56,7 +56,7 @@ A first run usually fails, on purpose. A ledger then shows where that leg's budg
 - **`DILEMMA`**: students write their own events, check a classmate's file and put the originals back. It refuses a choice that is never worse than the other.
 - **Class play**: everyone who enters the same 4-digit seed, role and choices gets the same trip. Finishing shows a 10-letter code with the score, which `LABCALC` reads back. It catches typing slips, not cheating.
 - **Three roles, three pacing modes, eight badges** and a top-five board. Save between legs; an interrupted write falls back to the last complete copy ([design](docs/design.md#save-and-logbook-store)).
-- **A Hayes `AT` command bench**, optional speaker sounds and 17 hidden nods to the era.
+- **A Hayes `AT` command bench**, optional speaker sounds and 17 hidden phrases.
 
 ## The language rule
 
