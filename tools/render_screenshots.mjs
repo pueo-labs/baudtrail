@@ -323,6 +323,7 @@ async function captureAll() {
   let capturedHub = false;
   let capturedCard = false;
 
+  let keys = [];
   let session = null; // set while capture() below runs a scripted session
   const tty = {
     TEXT_STYLE_NORMAL: 0, TEXT_STYLE_INVERSE: 1, TEXT_STYLE_FLASH: 2,
@@ -404,7 +405,12 @@ async function captureAll() {
       tty.writeString(reply + "\r");
       setImmediate(() => callback(reply));
     },
-    readChar(cb) { setImmediate(() => cb("\r")); }
+    // GET takes one key: fetch a whole scripted line once, then hand it over key by key.
+    readChar(cb) {
+      const next = () => { const key = keys.shift(); setImmediate(() => cb(key)); };
+      if (keys.length > 0 || !session) { if (!session) keys = ["\r"]; next(); return; }
+      session((line) => { keys = [...line, "\r"]; next(); }, "", true);
+    }
   };
 
   const lores = {
@@ -462,7 +468,7 @@ async function captureAll() {
     const program = sandbox.basic.compile(fs.readFileSync(path.join(SRC_DIR, file), "utf8"));
     await new Promise((resolve, reject) => {
       let steps = 0;
-      session = (callback, prompt) => {
+      session = (callback, prompt, echoed = false) => {
         tty.writeString(prompt || "");
         const screen = Array.from({ length: 24 }, (_, y) => chars.slice(y * 40, y * 40 + 40).join("")).join("\n");
         if (seen(prompt || "", screen)) {
@@ -474,7 +480,7 @@ async function captureAll() {
         }
         const r = reply(prompt || "");
         if (r === undefined) { reject(new Error(`${name}: no reply for ${prompt}`)); return; }
-        tty.writeString(r + "\r");
+        if (!echoed) tty.writeString(r + "\r");
         setImmediate(() => callback(r));
       };
       program.init({ tty, hires, hires2: hires, lores, display, paddle: () => 0 });
