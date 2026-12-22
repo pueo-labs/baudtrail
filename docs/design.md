@@ -99,7 +99,7 @@ All files live in `src/` as plain ASCII text and are written to `baudtrail.dsk` 
 - `CARDS.TXT`: `count` followed by 16 lab card records (card ID `H01`-`H16`, leg, year, title, 4 wrapped lines <= 38 chars, source citation line <= 38 chars).
 - `EVENTS.TXT`: `count` followed by 25 era dilemmas (5 per leg: leg, event title, 2 prompt lines, choice A label + deltas + outcome line, choice B label + deltas + outcome line, hazard tag). The game prints `(FICTION)` above every event, so titles do not carry it.
 - `EVENTS.ORG`: the same file, written at build time so `DILEMMA` can restore it.
-- `PAGES.TXT`: page count, then for each page a line count and its lines (five hub screens and a damaged HTTP reply, the lore card, four post-mortem lessons, the badge names, and the role, pacing and hub menus).
+- `PAGES.TXT`: page count, then for each page a line count and its lines (five hub screens and a damaged HTTP reply, the lore card, four post-mortem lessons, the badge names, the role, pacing and hub menus, the first-run briefing and the save prompt).
 - `SAVE1.TXT`, `SAVE2.TXT`: `BTSAVE4`, generation, 19 whole numbers, checksum.
 - `LOG1.TXT`, `LOG2.TXT`: `BTLOG3`, generation, 23 whole numbers, checksum. Cards and badges are bit fields; Hall initials are packed three characters to a number.
 

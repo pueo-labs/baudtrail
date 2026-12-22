@@ -105,6 +105,17 @@ Emulator and real-hardware playtests happen locally with the tester's own ROMs a
 
 **Exit:** all 309 one-letter slips and neighbor swaps of a sample code are caught; each broken events file gets its own message; a written dilemma shows up in the game; a full or locked disk leaves the old events in place; `1E99` at any prompt never stops a program.
 
+## Wave 13: read it like a first-time player [DONE]
+
+Every screen of a losing and a winning run was read in order, looking for anything a newcomer could not know.
+
+- The first run on a disk explains the job and what `QT`, `MN`, `PT` and `COPY` mean.
+- Route prices include the modem's share and show the busy-signal risk. They used to leave out up to 2 quarters and 4 minutes.
+- Every event says what it changed, including when a copy bonus is wasted on a perfect copy.
+- Shop labels say what each item does.
+
+**Exit:** in 80 seeded games, every price paid and every event result matches what the screen said.
+
 ## Wave 6 (Stage 5): lab playtest and real Apple IIe run [NEXT]
 
 Needs people and hardware, so it cannot be closed by CI. Protocol: [docs/playtests.md](docs/playtests.md).
