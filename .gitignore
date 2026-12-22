@@ -12,6 +12,14 @@
 # Tokenized output
 *.tok
 
+# Local secrets and dependencies
+.env
+.env.*
+*.pem
+*.key
+node_modules/
+/vendor/
+
 # Scratch
 /.agents/
 *.log

@@ -73,7 +73,7 @@ An enhanced Apple IIe (65C02 at about 1.02 MHz) with 64K of RAM and one Disk II 
 
 - Applesoft program and variable space begins at `$0800`; DOS 3.3 occupies `$9600` to `$BFFF`; text and lo-res page 1 sits at `$0400` to `$07FF` ([Applesoft BASIC Programmer's Reference Manual, Volume 2, Appendix H](https://www.apple.asimov.net/documentation/programming/basic/49163108-Apple-II-Applesoft-BASIC-Programmer-s-Reference-Manual-Volume-2.pdf)).
 - Auxiliary memory on a 128K card is never used ([Apple IIe Technical Reference Manual](https://archive.org/details/Apple_IIe_Technical_Reference_Manual)).
-- With DOS 3.3 resident and no hi-res page in use, `$0801` to `$95FF` gives 36,863 bytes. The tokenized `BAUDTRAIL` program measures 24,464 bytes (inside the 24 KB / 24,576-byte budget), leaving 12,399 bytes free for variables, arrays and strings while chapters, lab cards, events, nodes, secrets and help pages stream from DOS 3.3 text files on disk.
+- With DOS 3.3 resident and no hi-res page in use, `$0801` to `$95FF` gives 36,863 bytes. The build fails if the tokenized `BAUDTRAIL` program passes 24,576 bytes, which leaves at least 12,287 bytes free for variables, arrays and strings while chapters, lab cards, events, nodes, secrets and help pages stream from DOS 3.3 text files on disk.
 
 ## The disk, local CRT player and build
 

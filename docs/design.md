@@ -76,6 +76,7 @@ Numbered cleanly by functional blocks so a student typing `LIST 1000-1999` can r
 - `4000-4999`: Live baud-rate and packet transfer simulator (8N1 physics, static hits, NAK/resend vs accept, Clean Streak momentum bonus).
 - `4500-4550`: Fading carrier. Once per leg from leg 3, a player with V.42 pays 1 patience to retrain or risks 2 minutes and 1 patience at the noise rate of the route they chose. Error correction cannot repair a lost line, so later transfers keep a decision.
 - `5000-5599`: Era dilemma and hazard deck engine (`EVENTS.TXT`, 25 dilemmas, 5 per era).
+  Event text that starts with a control character is refused, since DOS 3.3 would run it as a command.
 - `5600-5799`: Live era hub terminal sessions (CBBS, FidoNet, V.42 backbone, HTTP/0.9, V.90 ISP) with rival taunts and push-your-luck challenge (`[4]`).
 - `5800-5899`: Hub copy check, one-block resend or keep, and the HTTP/0.9 exchange. Checking is free and changes nothing. A resend comes from the Room 204 master disk, repairs one block (7%) and costs 1 minute with XMODEM or 2 minutes and 1 quarter without.
 - `6000-6999`: Hardware and protocol upgrade shop with inline perk hints plus emergency floppy swap.
@@ -101,7 +102,7 @@ All files live in `src/` as plain ASCII text and are written to `baudtrail.dsk` 
 - `EVENTS.TXT`: `count` followed by 25 era dilemmas (5 per leg: leg, event title, 2 prompt lines, choice A label + deltas + outcome line, choice B label + deltas + outcome line, hazard tag). The game prints `(FICTION)` above every event, so titles do not carry it.
 - `EVENTS.ORG`: the same file, written at build time so `DILEMMA` can restore it.
 - `PAGES.TXT`: page count, then for each page a line count and its lines (five hub screens and a damaged HTTP reply, the lore card, four post-mortem lessons, the badge names, the role, pacing and hub menus, the first-run briefing and the save prompt).
-- `STORY.TXT`: the same page layout. Pages 1 to 5 are the opening scenes, 6 to 11 the openings for a retry, 12 the newsletter, 13 to 15 the endings, 16 to 18 the fading-carrier lines and 19 to 38 the morning announcements, four per era. Retry openings and announcements depend on the number of runs on the disk, so a retry reads differently while the game itself stays the same.
+- `STORY.TXT`: the same page layout. Pages 1 to 5 are the opening scenes, 6 to 8 the fading-carrier lines (early, since they are read in the middle of a transfer), 9 to 14 the openings for a retry, 15 the newsletter, 16 to 18 the endings and 19 to 38 the morning announcements, four per era. Retry openings and announcements depend on the number of runs on the disk, so a retry reads differently while the game itself stays the same.
 - `SAVE1.TXT`, `SAVE2.TXT`: `BTSAVE4`, generation, 19 whole numbers, checksum.
 - `LOG1.TXT`, `LOG2.TXT`: `BTLOG3`, generation, 23 whole numbers, checksum. Cards and badges are bit fields; Hall initials are packed three characters to a number.
 

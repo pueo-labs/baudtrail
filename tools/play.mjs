@@ -5,7 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import vm from "node:vm";
 import { fileURLToPath } from "node:url";
-import { resolveJsbasicDir } from "./run_bas.mjs";
+import { diskPath, resolveJsbasicDir } from "./run_bas.mjs";
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const SRC_DIR = path.join(REPO_ROOT, "src");
@@ -61,7 +61,7 @@ export async function playScripted(vfsDir, strategyFn, options = {}) {
     getItem(key) {
       if (mem.has(key)) return mem.get(key);
       if (key.startsWith(PREFIX)) {
-        const p = path.join(vfsDir, key.slice(PREFIX.length));
+        const p = diskPath(vfsDir, key.slice(PREFIX.length));
         if (fs.existsSync(p)) {
           const raw = fs.readFileSync(p, "utf8").replace(/\r\n/g, "\r").replace(/\n/g, "\r");
           const enc = encodeURIComponent(raw);
@@ -87,7 +87,7 @@ export async function playScripted(vfsDir, strategyFn, options = {}) {
       if (!powerCut && mem.get(key) === String(val)) return;
       mem.set(key, String(val));
       if (key.startsWith(PREFIX)) {
-        const p = path.join(vfsDir, key.slice(PREFIX.length));
+        const p = diskPath(vfsDir, key.slice(PREFIX.length));
         fs.writeFileSync(p, decodeURIComponent(String(val)).replace(/\r/g, "\n"), "utf8");
       }
       if (powerCut) throw new Error("POWER CUT");
@@ -96,7 +96,7 @@ export async function playScripted(vfsDir, strategyFn, options = {}) {
       if (options.onDiskDelete && key.startsWith(PREFIX)) options.onDiskDelete(key.slice(PREFIX.length), sandbox.basic);
       mem.delete(key);
       if (key.startsWith(PREFIX)) {
-        const p = path.join(vfsDir, key.slice(PREFIX.length));
+        const p = diskPath(vfsDir, key.slice(PREFIX.length));
         if (fs.existsSync(p)) fs.unlinkSync(p);
       }
     }

@@ -2,9 +2,10 @@
 // Runs all Applesoft unit tests and scripted E2E playthroughs on pinned jsbasic.
 
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { runBas } from "./run_bas.mjs";
+import { checkJsbasic, resolveJsbasicDir, runBas } from "./run_bas.mjs";
 import { makeTempDiskDir, playScripted } from "./play.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -266,6 +267,39 @@ console.log("\n=== Security Test: VFS Path Traversal & CRT Server Allow-List ===
     assert(!res.ok && String(res.error || "").includes("unsafe DOS 3.3 filename"), "VFS blocked path traversal attempt (../README.md)");
   } finally {
     fs.rmSync(vfsDir, { recursive: true, force: true });
+  }
+  // The same for the scripted player, driven only by game text: Control-D starts a DOS command.
+  const outside = fs.mkdtempSync(path.join(os.tmpdir(), "baudtrail-outside-"));
+  const target = path.join(outside, "KEEP.TXT");
+  fs.writeFileSync(target, "KEEP");
+  const evilDir = makeTempDiskDir();
+  try {
+    const rel = `../${path.basename(outside)}/KEEP.TXT`;
+    const program = path.join(evilDir, "EVIL.bas");
+    const blocked = [];
+    for (const cmd of [`DELETE ${rel}`, `OPEN ${rel}`]) {
+      fs.writeFileSync(program, `10 PRINT CHR$(4);"${cmd}"\n20 PRINT CHR$(4);"WRITE ${rel}"\n30 PRINT "GONE"\n40 PRINT CHR$(4);"CLOSE"\n`);
+      const r = await playScripted(evilDir, () => undefined, { program, noCache: true });
+      blocked.push(!r.ok && String(r.error).includes("unsafe DOS 3.3 filename"));
+    }
+    assert(blocked.every(Boolean) && fs.readFileSync(target, "utf8") === "KEEP", "The scripted player cannot delete or write outside its disk folder");
+    const events = path.join(evilDir, "EVENTS.TXT");
+    fs.writeFileSync(events, fs.readFileSync(events, "utf8").split("\n").map((l, i) => (i % 17 === 2 ? "\u0004DELETE CARDS.TXT" : l)).join("\n"));
+    const r = await playScripted(evilDir, (p, out) => (out.includes("BAD EVENTS.TXT") ? undefined
+      : p.includes("SELECT (1-7") ? "1" : p.includes("SEED:") ? "1978" : p.includes("MODE") ? "3" : p.includes("PRESS") ? "" : "2"));
+    assert(r.output.includes("BAD EVENTS.TXT") && fs.existsSync(path.join(evilDir, "CARDS.TXT")), "An events file with a hidden DOS command is refused, and the command does not run");
+  } finally {
+    fs.rmSync(outside, { recursive: true, force: true });
+    fs.rmSync(evilDir, { recursive: true, force: true });
+  }
+  const fake = fs.mkdtempSync(path.join(os.tmpdir(), "baudtrail-fake-"));
+  try {
+    for (const f of ["basic.js", "dos.js"]) fs.writeFileSync(path.join(fake, f), `${fs.readFileSync(path.join(resolveJsbasicDir(), f), "utf8")}//`);
+    let refused = false;
+    try { checkJsbasic(fake); } catch { refused = true; }
+    assert(refused, "A changed interpreter is refused");
+  } finally {
+    fs.rmSync(fake, { recursive: true, force: true });
   }
   const crtHtml = fs.readFileSync(path.join(REPO_ROOT, "tools", "lab_crt.html"), "utf8");
   assert(!/https?:\/\//i.test(crtHtml), "lab_crt.html makes zero external network/CDN references");

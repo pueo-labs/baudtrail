@@ -166,8 +166,8 @@ if (only) {
 }
 function report() {
   console.log(`Wins in ${SEEDS} seeded games: ${Object.entries(wins).map(([n, w]) => `${n} ${w}`).join(", ")}`);
-  assert(ledgers.checked > SEEDS && ledgers.wrong.length === 0, `The ledger adds up in all ${ledgers.checked} lost games ${ledgers.wrong.slice(0, 3).join(" | ")}`);
-  assert(promises.prices > 100 && promises.events > 100 && promises.wrong.length === 0, `Route prices and event changes match what happened (${promises.prices} prices, ${promises.events} events) ${promises.wrong.slice(0, 3).join(" | ")}`);
+  assert(ledgers.checked > SEEDS * 1.5 && ledgers.wrong.length === 0, `The ledger adds up in all ${ledgers.checked} lost games ${ledgers.wrong.slice(0, 3).join(" | ")}`);
+  assert(promises.prices > SEEDS * 5 && promises.events > SEEDS * 5 && promises.wrong.length === 0, `Route prices and event changes match what happened (${promises.prices} prices, ${promises.events} events) ${promises.wrong.slice(0, 3).join(" | ")}`);
   assert(fades.retrain > 0 && fades.held > 0 && fades.lost > 0 && Math.min(...fades.risks) < 33 && Math.max(...fades.risks) > 33, `Fading carriers make both answers right on some routes (${fades.retrain} retrained, ${fades.held} held, ${fades.lost} lost)`);
   assert(wins["brute force"] === 0, "Brute force never finishes");
   assert(wins["adapts to budget"] >= SEEDS * 0.8, "Adapting to the budget finishes at least 80% of games");
