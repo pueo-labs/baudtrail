@@ -25,6 +25,8 @@ Captured directly from live execution of `src/BAUDTRAIL.bas` on the pinned host 
 | ![baudtrail lo-res title screen in green phosphor](docs/screenshots/01-title-lores.png) | ![baudtrail lo-res route map and carrier waveform in green phosphor](docs/screenshots/02-route-map.png) |
 | **A 300-baud transfer hits static** | **A sourced lab card** |
 | ![transfer screen asking whether to resend a damaged block](docs/screenshots/03-transfer-hud.png) | ![baudtrail sourced lab card H01 in amber phosphor](docs/screenshots/04-lab-card.png) |
+| **The story opens** | **A lab event** |
+| ![opening scene set in Room 204 in 1978, with a morning announcement](docs/screenshots/09-story.png) | ![lab event with two choices, each with a cost](docs/screenshots/10-event.png) |
 | **An era hub** | **After a failed run: where the leg went** |
 | ![hub terminal with four choices in green phosphor](docs/screenshots/05-hub-terminal.png) | ![ledger of quarters, minutes, patience and copy lost in each part of the leg](docs/screenshots/06-ledger.png) |
 | **`LABCALC`: find the lost packet and a path for it** | **`DILEMMA`: write your own event** |
@@ -36,7 +38,9 @@ School labs in the 1980s ran educational software on the Apple II, and much of i
 
 ## How it plays
 
-You carry the club newsletter through five eras of modems, one leg per era. Four things can run out: quarters, minutes, patience and the text itself.
+Your computer club has one phone line and two chairs. In 1978 its co-founder quit over the newsletter, and nobody knows why. You carry that newsletter through five eras of modems, one leg per era, and the copy you deliver decides how the story ends.
+
+Four things can run out: quarters, minutes, patience and the text itself.
 
 1. **Pick a route.** The direct call is fast, costly and may be busy. The relay is cheap and slow. The careful route is the least noisy. The screen shows the full price and the risks first.
 2. **Send the file.** When static hits a block, pay to resend it or keep the damage.
@@ -47,12 +51,12 @@ A first run usually fails, on purpose. A ledger then shows where that leg's budg
 
 **Also on the disk**
 
-- **16 lab cards** of modem history, each with its source in [docs/history.md](docs/history.md). Invented people, clubs and boards are labeled `FICTION`; their story is in [docs/lore.md](docs/lore.md).
+- **16 lab cards** of modem history, each with its source in [docs/history.md](docs/history.md). Invented people, clubs and boards are labeled `FICTION`; their story is in [docs/lore.md](docs/lore.md), which spoils the ending.
 - **`LABCALC`**: hands-on tools for speed tables, 128-byte blocks, bits on the wire and toll costs, plus three drills on repairing a block, choosing a block size and routing around a fault.
 - **`DILEMMA`**: students write their own events, check a classmate's file and put the originals back. It refuses a choice that is never worse than the other.
 - **Class play**: everyone who enters the same 4-digit seed, role and choices gets the same trip. Finishing shows a 10-letter code with the score, which `LABCALC` reads back. It catches typing slips, not cheating.
 - **Three roles, three pacing modes, eight badges** and a top-five board. Save between legs; an interrupted write falls back to the last complete copy ([design](docs/design.md#save-and-logbook-store)).
-- **A Hayes `AT` command bench**, optional speaker sounds and 14 hidden nods to the era.
+- **A Hayes `AT` command bench**, optional speaker sounds and 17 hidden nods to the era.
 
 ## The language rule
 
@@ -114,7 +118,7 @@ Toolchain pins:
 - [PRINCIPLES.md](PRINCIPLES.md): goals and non-goals.
 - [ROADMAP.md](ROADMAP.md): wave-by-wave plan with runnable exit criteria.
 - [docs/design.md](docs/design.md): gameplay systems, modern features and DOS 3.3 data schemas.
-- [docs/lore.md](docs/lore.md): the Signal of Room 204 cast, chapter arc and reactive epilogues (FICTION).
+- [docs/lore.md](docs/lore.md): story, cast and writing rules (FICTION, with spoilers).
 - [docs/classroom-guide.md](docs/classroom-guide.md): 40-minute teacher lesson outline, chalkboard seeds and `LIST` exercises.
 - [docs/learning-check.md](docs/learning-check.md): before-and-after questions, scoring key and 2026 CSTA standards fit.
 - [docs/playtests.md](docs/playtests.md): protocol and log for real-hardware and first-time-player sessions.

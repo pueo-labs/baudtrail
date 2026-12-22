@@ -388,6 +388,12 @@ async function captureAll() {
         shots["04-lab-card.png"] = { snap: snapshot(), theme: "amber" };
       }
 
+      if (prompt && prompt.includes("PRESS RETURN") && screenText.includes("MORNING ANNOUNCEMENTS") && !shots["09-story.png"]) {
+        shots["09-story.png"] = { snap: snapshot(), theme: "green" };
+      } else if (prompt && prompt.includes("DECISION") && !shots["10-event.png"]) {
+        shots["10-event.png"] = { snap: snapshot(), theme: "amber" };
+      }
+
       let reply = "";
       if (prompt.includes("SELECT (1-7")) {
         menuCount += 1;

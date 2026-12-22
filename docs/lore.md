@@ -1,37 +1,60 @@
 # Lore and story bible (FICTION)
 
-Everything on this page is **FICTION**. All invented characters, schools, clubs, rival sysops and story dispatches are labeled `FICTION` on screen and kept strictly separate from the primary-sourced historical facts in [docs/history.md](history.md).
+**Spoilers below.** Play to an ending first. Everything on this page is **FICTION**, is labeled `FICTION` on screen, and is kept apart from the sourced facts in [history.md](history.md).
 
-## The Signal of Room 204
+## The one idea
 
-In February 1978, **Marisol Vega** (Creekside High, Class of '79) sits down at the lone Apple II in Room 204, types a 2,000-character club newsletter called `CLUB.TXT` ("The Creekside Chronicle"), and tapes a spiral notebook under Desk #3. On the cover she writes:
+In February 1978 Marisol Vega sent Issue 1 of the club newsletter to her best friend. It ended:
 
-> Keep this file alive. Pass it coast to coast, sysop to sysop, until every student can read it without a jar of quarters.
+> P.S. TERRY - WE SAVED YOUR CHAIR.
 
-Across twenty years and five generations of Creekside High students, Room 204 still has one shared phone line, one warm green/amber phosphor monitor, and forty minutes until the lab bell rings. Each era, a new student sysop opens the spiral notebook, checks the jar of quarters from the club bake sale, and carries `CLUB.TXT` one hub farther west through the real evolution of dial-up networking.
+Line noise flipped one bit. In ASCII `V` is `1010110` and `W` is `1010111`. Terry read:
 
-## Cast of Room 204 (FICTION)
+> P.S. TERRY - WE SAWED YOUR CHAIR.
 
-- **Marisol Vega (Founder, Class of '79):** Wrote Issue #1 of `CLUB.TXT` in 1978 on an acoustic coupler. By 1998 she runs the Pacific Gateway archive server in the Bay Area, waiting to see if Room 204's original newsletter ever makes it all the way across the country intact.
-- **Mr. Takahashi (Room 204 Lab Advisor):** Quiet, deadpan electronics teacher who guards the one phone line like a hawk, stashes emergency quarters in an old 35mm film canister, and never misses a chance to tap the wall clock when five minutes remain before the bell.
-- **"Tube-Sock" Terry (Rival Sysop, Oakridge Prep):** Cocky rival club president from across town with booster-club funding and a bad habit of leaving smug messages on regional boards (`STILL ON 300 BAUD CREEKSIDE?`). Answering Terry's hub challenges lets gutsy players risk time and patience for bonus quarters and score.
-- **The Three Student Roles (Playable):**
-  - **The Wirehead:** Hardware tinkerer with a soldering iron and spare resistors. Cuts static noise by 15% and gets a 1-quarter discount on hardware upgrades.
-  - **The Editor:** Keeper of clean prose and bake-sale proceeds. Starts with 22 quarters and 100% copy integrity, and earns a 1.25x score bonus for delivering near-spotless copy.
-  - **The Night Owl:** Holds an after-hours hall pass signed by the school janitor. Starts with 46 lab minutes and saves 1 quarter on off-peak store-and-forward relay routes.
+Nobody ran a checksum, so nobody knew. Terry quit, founded a rival club and has not sat down since. The player spends twenty years carrying the one file that could end it.
 
-## The Five Chapters (`src/STORY.TXT`)
+The plot is the lesson: **a small error nobody checks can become a large one.** Students can see the flipped bit by typing `V` and then `W` in `LABCALC` option 3.
 
-1. **1978 - Desk #3 Notebook (Chicago):** Marisol boots the acoustic coupler while twenty-five callers fight over one Chicago hobbyist phone line.
-2. **1984 - The Night Relay (St. Louis):** A Room 204 alum running a St. Louis gateway promises to forward `CLUB.TXT` overnight if you can dodge a 4:00 AM node-list typo.
-3. **1988 - Over the Rockies (Denver):** Mr. Takahashi finds a dusty 9600-baud flyer in the supply closet while Terry boasts Oakridge Prep already left 1200 baud behind.
-4. **1993 - Free Code on the Prairie (Urbana):** CERN just put the web's software in the public domain, and Creekside alum Devon wants `CLUB.TXT` served as a live HTML page on campus.
-5. **1998 - Calling Marisol (Bay Area):** Twenty years after Issue #1, Marisol Vega's Pacific Gateway server opens a digital V.90 trunk. One last call completes the twenty-year relay.
+## How the scenes connect
 
-## Three Reactive Epilogues
+Each scene follows from the last by "but" or "so", never "and then".
 
-When you complete Leg 5, Marisol's server checks the exact surviving text of `CLUB.TXT` and selects one of three endings:
+| Year | What happens | Terry | Mr. Takahashi |
+|---|---|---|---|
+| 1978 | Terry quits, **so** Marisol wants the file sent until somebody likes it | "I know what you did" | Retires Friday |
+| 1984 | The file only reached Chicago, **so** you get the notebook, **but** Terry runs a board that bans furniture jokes | Eats lunch standing | Retires Friday |
+| 1988 | Kenji kept the disk on a fridge with a magnet, **so** this is the backup | Buys 40 chairs | Retires Friday |
+| 1993 | Devon will post the file, **but** nobody can say what is in it | Home page is a photo of a chair | Retires Friday |
+| 1998 | Terry asks to read the end one more time, **so** one call is left | "Why my chair" | It is Friday |
 
-- **Perfect Archive (95% to 100% Integrity):** Marisol frames the spotless 20-year printout on the server room wall; Terry quietly asks for your AT init string.
-- **Battle-Scarred Classic (70% to 94% Integrity):** A handful of static scars survive from the copper trunks; Marisol laughs that you can still read the Missouri thunderstorm in paragraph two.
-- **Static Survivor (36% to 69% Integrity):** Half the vowels were chewed by line noise, yet every student in Room 204 cheers because the signal still crossed twenty years before the bell.
+## Endings
+
+The copy that arrives decides which last line Terry reads.
+
+- **95% or more:** `SAVED`. Terry compares it with the 1978 printout, sees the one bit, and sits down.
+- **70% to 94%:** `SA#ED`. It could be a V. Terry checks all four chair legs first.
+- **Below 70%:** `SAWED`. The same bad bit. Terry buys 40 more chairs.
+- **A lost run:** the line stops at `P.S. TERRY - WE` and `NO CARRIER`. It gives nothing away.
+
+## Cast
+
+- **Marisol Vega:** wrote Issue 1. By 1998 she runs a server room with one empty chair.
+- **Terry of Oakridge Prep:** rival, and the wronged party. Terry is right about what the paper says. Never a villain.
+- **Mr. Takahashi:** guards the phone line. Retires Friday.
+- **Kenji and Devon:** alumni who help, in St. Louis and Urbana.
+- **Ron:** cannot delete message 42. Manages it after 20 years, then asks whether anyone kept a copy.
+- **Dale:** tuba. One note, later two.
+- **Greg:** the astronaut's cousin. Runs the analog pool.
+- **Mrs. Halverson:** chess club. Calls at the worst time.
+- **The lemon bar:** 25 cents since 1978.
+- **You:** a new student each era, as Wirehead, Editor or Night Owl.
+
+## Writing rules
+
+1. **Deadpan.** The narrator never knows it is funny. No exclamation marks in scenes.
+2. **The joke carries the lesson where it can.** Sending nulls is sending nothing. Two modems at different speeds are two people not listening.
+3. **A running joke must change each time.** If it only repeats, cut it.
+4. **Never aim at a player or a kind of person.** The targets are machines, bureaucracy and furniture.
+5. **Protect the secret.** Before the ending Terry may mention chairs, never sawing.
+6. **Fit the screen.** Scenes are at most 12 lines of 39 columns, with no commas or colons.

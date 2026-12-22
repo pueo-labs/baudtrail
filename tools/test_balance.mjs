@@ -2,17 +2,22 @@
 // "Decisions with teeth" (PRINCIPLES.md), checked two ways: no choice may be at least as
 // good as another on every number, and seeded play must reward adapting over one habit.
 
+import { fork } from "node:child_process";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { makeClassCode } from "./class_code.mjs";
 import { makeTempDiskDir, playScripted } from "./play.mjs";
 
 const SRC = path.join(path.resolve(path.dirname(fileURLToPath(import.meta.url)), ".."), "src");
-const SEEDS = 20;
+// 20 seeds could swing by 4 wins on luck alone, too coarse to judge an 80% bar.
+const SEEDS = 100;
+const seedOf = (k) => 1 + k * 97;
 let failures = 0;
 function assert(cond, msg) {
   if (!cond) failures += 1;
+  if (cond && process.argv[2]) return; // A habit process only speaks up when something is wrong
   (cond ? console.log : console.error)(`${cond ? "[OK]  " : "[FAIL]"} ${msg}`);
 }
 const lines = (name) => fs.readFileSync(path.join(SRC, name), "utf8").replace(/\r/g, "").split("\n");
@@ -82,8 +87,11 @@ function checkPromises(out, where) {
     if ([0, 1, 2, 3].some((i) => n[i] + n[i + 4] !== n[i + 8])) promises.wrong.push(`${where} event ${n}`);
   }
 }
+// The fading carrier: a sure point of patience against a gamble at the noise rate of the chosen route.
+const fades = { retrain: 0, held: 0, lost: 0, risks: new Set() };
 const wins = {};
-for (const [name, habit] of Object.entries(HABITS)) {
+async function playHabit(name) {
+  const habit = HABITS[name];
   wins[name] = 0;
   for (let k = 0; k < SEEDS; k += 1) {
     const dir = makeTempDiskDir();
@@ -94,7 +102,7 @@ for (const [name, habit] of Object.entries(HABITS)) {
     };
     const res = await playScripted(dir, (p, out) => {
       if (p.includes("SELECT (1-7")) { menus += 1; return menus === 1 ? "1" : undefined; }
-      if (p.includes("SEED:")) return String(1 + k * 331);
+      if (p.includes("SEED:")) return String(seedOf(k));
       if (p.includes("ROLE")) return String(1 + (k % 3));
       if (p.includes("MODE")) return "3";
       if (p.includes("CHOOSE ROUTE")) {
@@ -103,30 +111,66 @@ for (const [name, habit] of Object.entries(HABITS)) {
         legStart = [h.qt, h.mn, h.pt, h.copy];
         return habit.route(h.qt, h.mn, h.leg);
       }
-      if (p.includes("(1/2)")) return "1";
+      if (p.includes("(1/2)")) {
+        const risk = out.slice(-200).match(/HOLD ON \((\d+)% RISK/);
+        return risk && +risk[1] < 33 ? "2" : "1";
+      }
       if (p.includes("HUB ACTION")) return hud(out).copy === 100 || /NOTHING TO|NOT ENOUGH/.test(out.slice(-400)) ? "2" : "3";
       if (p.includes("BLOCK ACTION")) return "R";
       if (p.includes("BUY ITEM")) return shop.shift() ?? "0";
       if (p.includes("(C/S)")) return "C";
       return "";
     });
-    if (/COPY:(10[1-9]|1[1-9]\d)%/.test(res.output)) assert(false, `${name}, seed ${1 + k * 331}: HUD shows more than 100% copy`);
-    checkPromises(res.output, `${name}, seed ${1 + k * 331}`);
-    if (!res.ok) assert(false, `${name}, seed ${1 + k * 331}: ${res.error}`);
+    if (/COPY:(10[1-9]|1[1-9]\d)%/.test(res.output)) assert(false, `${name}, seed ${seedOf(k)}: HUD shows more than 100% copy`);
+    for (const m of res.output.matchAll(/HOLD ON \((\d+)% RISK[\s\S]*?(RETRAINED|IT HELD|CARRIER LOST)/g)) {
+      fades.risks.add(+m[1]);
+      fades[{ RETRAINED: "retrain", "IT HELD": "held", "CARRIER LOST": "lost" }[m[2]]] += 1;
+    }
+    checkPromises(res.output, `${name}, seed ${seedOf(k)}`);
+    if (!res.ok) assert(false, `${name}, seed ${seedOf(k)}: ${res.error}`);
     if (res.output.includes("CARRIER COMPLETE - PACIFIC GATEWAY!")) {
       wins[name] += 1;
       const m = res.output.match(/SCORE: (\d+) .*\nLEFT: .*COPY:(\d+)%/);
       const code = res.output.match(/CLASS CODE: (\S+)/)?.[1];
-      const want = makeClassCode({ seed: 1 + k * 331, role: 1 + (k % 3), mode: 3, score: +m[1], copy: +m[2] });
-      if (code !== want) assert(false, `${name}, seed ${1 + k * 331}: class code ${code}, expected ${want}`);
-    } else checkLedger(res.output, legStart, `${name}, seed ${1 + k * 331}`);
+      const want = makeClassCode({ seed: seedOf(k), role: 1 + (k % 3), mode: 3, score: +m[1], copy: +m[2] });
+      if (code !== want) assert(false, `${name}, seed ${seedOf(k)}: class code ${code}, expected ${want}`);
+    } else checkLedger(res.output, legStart, `${name}, seed ${seedOf(k)}`);
     fs.rmSync(dir, { recursive: true, force: true });
   }
 }
-console.log(`Wins in ${SEEDS} seeded games: ${Object.entries(wins).map(([n, w]) => `${n} ${w}`).join(", ")}`);
-assert(ledgers.checked > SEEDS && ledgers.wrong.length === 0, `The ledger adds up in all ${ledgers.checked} lost games ${ledgers.wrong.slice(0, 3).join(" | ")}`);
-assert(promises.prices > 100 && promises.events > 100 && promises.wrong.length === 0, `Route prices and event changes match what happened (${promises.prices} prices, ${promises.events} events) ${promises.wrong.slice(0, 3).join(" | ")}`);
-assert(wins["brute force"] === 0, "Brute force never finishes");
-assert(wins["adapts to budget"] >= SEEDS * 0.8, "Adapting to the budget finishes at least 80% of games");
-assert(wins["adapts to budget"] >= Math.max(wins["always relay"], wins["always careful"]) + 3, "Adapting clearly beats repeating one route");
-process.exit(failures > 0 ? 1 : 0);
+// Each habit is independent, so each plays in its own process and sends back its counts.
+const only = process.argv[2];
+if (only) {
+  await playHabit(only);
+  process.send({ name: only, wins: wins[only], ledgers, promises, fades: { ...fades, risks: [...fades.risks] }, failures });
+  process.disconnect();
+} else {
+  const queue = Object.keys(HABITS);
+  const runNext = async () => {
+    for (let name = queue.shift(); name; name = queue.shift()) {
+      const part = await new Promise((resolve, reject) => {
+        let got = null;
+        const child = fork(fileURLToPath(import.meta.url), [name]);
+        child.on("message", (m) => { got = m; });
+        child.on("close", (code) => (got && code === 0 ? resolve(got) : reject(new Error(`${name} stopped with code ${code}`))));
+      });
+      wins[name] = part.wins; failures += part.failures;
+      ledgers.checked += part.ledgers.checked; ledgers.wrong.push(...part.ledgers.wrong);
+      promises.prices += part.promises.prices; promises.events += part.promises.events; promises.wrong.push(...part.promises.wrong);
+      for (const k of ["retrain", "held", "lost"]) fades[k] += part.fades[k];
+      part.fades.risks.forEach((x) => fades.risks.add(x));
+    }
+  };
+  await Promise.all(Array.from({ length: Math.max(1, Math.min(4, os.availableParallelism() - 1)) }, runNext));
+  report();
+}
+function report() {
+  console.log(`Wins in ${SEEDS} seeded games: ${Object.entries(wins).map(([n, w]) => `${n} ${w}`).join(", ")}`);
+  assert(ledgers.checked > SEEDS && ledgers.wrong.length === 0, `The ledger adds up in all ${ledgers.checked} lost games ${ledgers.wrong.slice(0, 3).join(" | ")}`);
+  assert(promises.prices > 100 && promises.events > 100 && promises.wrong.length === 0, `Route prices and event changes match what happened (${promises.prices} prices, ${promises.events} events) ${promises.wrong.slice(0, 3).join(" | ")}`);
+  assert(fades.retrain > 0 && fades.held > 0 && fades.lost > 0 && Math.min(...fades.risks) < 33 && Math.max(...fades.risks) > 33, `Fading carriers make both answers right on some routes (${fades.retrain} retrained, ${fades.held} held, ${fades.lost} lost)`);
+  assert(wins["brute force"] === 0, "Brute force never finishes");
+  assert(wins["adapts to budget"] >= SEEDS * 0.8, "Adapting to the budget finishes at least 80% of games");
+  assert(wins["adapts to budget"] >= Math.max(wins["always relay"], wins["always careful"]) + SEEDS * 0.15, "Adapting clearly beats repeating one route");
+  process.exit(failures > 0 ? 1 : 0);
+}

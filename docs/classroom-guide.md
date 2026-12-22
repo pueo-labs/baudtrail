@@ -26,6 +26,15 @@ baudtrail is designed to fit inside a single 40-minute school computer lab perio
 4. **Rank by** score, then copy percent, then minutes left. Read them from the victory screen, since the Hall of Sysops on each floppy may hold older runs. A class code read by `LABCALC` `[8]` carries the score and copy percent, but not the minutes.
 5. **Debrief, 8 minutes.** The winner and one player who stopped early each name the decision that mattered most.
 
+## Discussion: one flipped bit (spoiler)
+
+Use this after someone reaches an ending.
+
+1. In `LABCALC` option 3, type `V`, then `W`. Which bit changed? (The lowest one, so it is sent first.)
+2. The 1978 printout said `SAWED`. The master disk says `SAVED`. How could Terry have known the copy was wrong?
+3. Would XMODEM have caught it? (Yes. One changed character changes the block's checksum, so the receiver asks for the block again.)
+4. Which other one-letter changes turn a sentence into a different, believable one? Those are the errors nobody reports.
+
 ## Hands-on Applesoft `LIST` exercises
 
 Because both `BAUDTRAIL` and `LABCALC` are plain, student-readable Applesoft BASIC programs with `REM` section headers and a variable dictionary at the top:

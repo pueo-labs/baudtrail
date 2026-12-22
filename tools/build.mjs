@@ -127,6 +127,7 @@ if (!skipChecks) {
     ["tools/run_audit.mjs"],
     ["tools/run_tests.mjs"],
     ["tools/test_hub.mjs"],
+    ["tools/test_story.mjs"],
     ["tools/test_balance.mjs"],
     ["tools/test_dilemma.mjs"],
     ...["0", "1", "2", "3", "4"].map((lane) => ["tools/test_fuzz.mjs", lane]),

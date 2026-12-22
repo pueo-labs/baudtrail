@@ -53,39 +53,18 @@ console.log("\n=== E2E #1: Instructive First Failure ===");
 {
   const vfsDir = makeTempDiskDir();
   try {
-    // Title return -> Menu 1 (New Run) -> Seed 1978 -> Role 2 (Editor) -> Mode 3 (Fast)
-    // Repeatedly pick Route 1 (Direct), accept garble (2) on any static, choice 2 on events,
-    // 0 (no shop), C (continue), then return on post-mortem and 6 (quit).
-    // Feed a generous scripted queue for naive brute-force play:
-    const naiveInputs = [
-      "", "1", "1978", "2", "3"
-    ];
-    // Feed naive choices until post-mortem triggers, then return and quit:
-    for (let i = 0; i < 40; i += 1) {
-      naiveInputs.push("1", "2", "2", "2", "2", "2", "", "", "", "0", "C");
-    }
-    // Wait: let's build an exact interactive state-driven input test or clean sequence!
-    // Actually, let's trace exact prompts for Seed 1978 naive run first by running with a helper!
-    const res = await runBas({
-      sourcePath: BAUDTRAIL_BAS,
-      vfsDir,
-      writeThrough: true,
-      inputs: [
-        "",     // Title screen
-        "1",    // New run
-        "1978", // Seed
-        "2",    // Editor (22QT, 40M, 10PT)
-        "3",    // Classroom Fast
-        // Leg 1..4 naive brute-force: Direct Toll (1), accept garble (2), choice 2, hub 1, no shop (0), continue (C)
-        "1", "2", "2", "2", "2", "2", "", "1", "", "", "", "0", "C",
-        "1", "2", "2", "2", "2", "2", "", "1", "", "", "", "0", "C",
-        "1", "2", "2", "2", "2", "2", "", "1", "", "", "", "0", "C",
-        "1", "2", "2", "2", "2", "2", "", "1", "", "", "", "0", "C",
-        "",     // Post-mortem continue
-        "7"     // Quit
-      ]
+    // Always the direct call, always keep the damage, never shop: this must fail.
+    let menus = 0;
+    const res = await playScripted(vfsDir, (prompt) => {
+      if (prompt.includes("SELECT (1-7")) { menus += 1; return menus === 1 ? "1" : "7"; }
+      if (prompt.includes("PRESS RETURN")) return "";
+      if (prompt.includes("SEED:")) return "1978";
+      if (prompt.includes("ROLE") || prompt.includes("(1/2)")) return "2";
+      if (prompt.includes("MODE")) return "3";
+      if (prompt.includes("BUY ITEM")) return "0";
+      if (prompt.includes("CHOICE (C/S)")) return "C";
+      return "1";
     });
-    // Wait: because the exact number of static prompts depends on PRNG draws, let's check if queue worked!
     const hitPostMortem = res.output.includes("CARRIER LOST - LAB POST-MORTEM");
     const earnedBadge = res.output.includes("BADGE EARNED: FIRST POST-MORTEM!");
     assert(hitPostMortem, "Naive 300-baud daytime run triggers instructive Post-Mortem");
@@ -161,12 +140,12 @@ console.log("\n=== E2E #2: Full 5-Leg Strategic Victory ===");
     assert(res.output.includes("[VOICE] CAR-RI-ER DE-TECT-ED"), "Emitted retro voice cue on modem connect");
     assert(res.output.includes("[VOICE] CAR-RI-ER COM-PLETE"), "Emitted retro voice cue on victory");
     assert(res.output.includes("ROOM 204 LORE & QUICK STRATEGY CARD"), "Opened Main Menu Lore & Strategy Card");
-    assert(res.output.includes("CH 1 - DESK 3 NOTEBOOK (1978 FICTION)"), "Displayed Room 204 story chapter from STORY.TXT");
+    assert(res.output.includes("ROOM 204 - 1978 (FICTION)"), "Displayed the opening scene from STORY.TXT");
     assert(res.output.includes("SYSOP TACTICAL CARD - SEED 1978"), "Opened inline ? Sysop Tactical Card on route screen");
     assert(res.output.includes("PRICES INCLUDE 2QT 4M FOR YOUR MODEM"), "Route prices say what the modem adds");
     assert(res.output.includes("[CLEAN STREAK X"), "Triggered Clean Streak momentum bonus");
     assert(res.output.includes("CARRIER COMPLETE - PACIFIC GATEWAY!"), "Reached Pacific Gateway victory screen");
-    assert(res.output.includes("PERFECT ARCHIVE (1998 FICTION)"), "Displayed reactive Perfect Archive story epilogue");
+    assert(res.output.includes("P.S. TERRY - WE SAVED YOUR CHAIR."), "A clean copy delivers the true last line");
     assert(res.output.includes("OAKRIDGE PREP!") || res.output.includes("CARRIER SLIPPED!"), "Leg 3 hub ran the rival challenge");
     assert(res.output.includes("/16 BLOCKS MATCH."), "Checked the copy at a hub");
     assert(res.output.includes("GRADE: "), "Displayed Sysop letter grade on victory report card");

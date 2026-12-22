@@ -116,6 +116,17 @@ Every screen of a losing and a winning run was read in order, looking for anythi
 
 **Exit:** in 80 seeded games, every price paid and every event result matches what the screen said.
 
+## Wave 14: one bit [DONE]
+
+The old characters were labels, the jokes did not build, and nothing explained why the newsletter mattered.
+
+- **One idea drives the story:** a single flipped bit in 1978 turned one word into another and started a 20-year feud. How clean a copy the player delivers picks the ending.
+- Five opening scenes, three endings, 25 rewritten events with the same costs as before, and running jokes that change every era.
+- 20 morning announcements rotate on each retry, so losing does not replay the same jokes.
+- From leg 3, players with V.42 face a fading carrier that error correction cannot fix ([issue 18](https://github.com/pueo-labs/baudtrail/issues/18)).
+
+**Exit:** tests confirm the bit, all three endings, the rotation, that a lost run spoils nothing, and that no text scrolls away unread. Whether it is funny needs people ([issue 4](https://github.com/pueo-labs/baudtrail/issues/4)).
+
 ## Wave 6 (Stage 5): lab playtest and real Apple IIe run [NEXT]
 
 Needs people and hardware, so it cannot be closed by CI. Protocol: [docs/playtests.md](docs/playtests.md).
