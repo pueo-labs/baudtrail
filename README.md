@@ -51,7 +51,7 @@ A first run usually fails, on purpose. A ledger then shows where that leg's budg
 
 **Also on the disk**
 
-- **16 lab cards** of modem history, each with its source in [docs/history.md](docs/history.md). Invented people, clubs and boards are labeled `FICTION`; their story is in [docs/lore.md](docs/lore.md), which spoils the ending.
+- **16 lab cards** of modem history, each with its source in [docs/history.md](docs/history.md). The shop shows the relevant card on the installation screen for XMODEM, Hayes and four modem or protocol upgrades. The Codex counts unlocked cards, including extra reading. Invented people, clubs and boards are labeled `FICTION`; their story is in [docs/lore.md](docs/lore.md), which spoils the ending.
 - **`LABCALC`**: hands-on tools for speed tables, 128-byte blocks, bits on the wire and toll costs, plus three drills on repairing a block, choosing a block size and routing around a fault.
 - **`DILEMMA`**: students write their own events, check a classmate's file and put the originals back. It refuses a choice that is never worse than the other.
 - **Class play**: everyone who enters the same 4-digit seed, role and choices gets the same trip. Finishing shows a 10-letter code with the score, which `LABCALC` reads back. It catches typing slips, not cheating.

@@ -72,7 +72,27 @@ function checkLedger(out, legStart, where) {
 }
 // What the screen promises must be what happens: route prices, and what an event changed.
 const promises = { prices: 0, events: 0, wrong: [] };
+// The V.90 purchase unlocks H16 as further reading. H12 actually covers V.90.
+const gear = {
+  1: ["H02", "XMODEM"], 2: ["H03", "HAYES 1200"], 4: ["H07", "V.32 9600"],
+  5: ["H08", "V.42/42BIS (+H09)"], 6: ["H12", "V.34 28.8K"], 7: ["H12", "V.90 56K (+H16)"]
+};
+const receipts = {};
 function checkPromises(out, where) {
+  let shown = 0;
+  for (const m of out.matchAll(/BUY ITEM \(0-8\): ([1-8])\n([\s\S]*?)\[PRESS RETURN TO CONTINUE\]/g)) {
+    const [, item, screen] = m;
+    if (!gear[item] || screen.includes("NOT AVAILABLE")) {
+      if (screen.includes("LAB CARD ")) promises.wrong.push(where + " unexpected purchase card");
+      continue;
+    }
+    const [id, label] = gear[item];
+    if (!screen.includes("LAB CARD " + id + " ") || !screen.includes("INSTALLED " + label + "\n") ||
+        !screen.includes("SRC " + id + " - ")) promises.wrong.push(where + " wrong purchase card for " + label);
+    receipts[item] = (receipts[item] || 0) + 1;
+    shown += 1;
+  }
+  if ((out.match(/^INSTALLED /gm) || []).length !== shown) promises.wrong.push(where + " stale receipt");
   for (const m of out.matchAll(/CHOOSE ROUTE \(1-3\/\?\): (\d)\n[\s\S]*?PAID (\d+)QT AND (\d+)M\.([\s\S]*?)BLK 1-4/g)) {
     const menu = out.slice(0, m.index);
     const row = menu.slice(menu.lastIndexOf(` [${m[1]}] `)).match(/\n {5}(\d+)QT (\d+)M/);
@@ -142,7 +162,7 @@ async function playHabit(name) {
 const only = process.argv[2];
 if (only) {
   await playHabit(only);
-  process.send({ name: only, wins: wins[only], ledgers, promises, fades: { ...fades, risks: [...fades.risks] }, failures });
+  process.send({ name: only, wins: wins[only], ledgers, promises, receipts, fades: { ...fades, risks: [...fades.risks] }, failures });
   process.disconnect();
 } else {
   const queue = Object.keys(HABITS);
@@ -154,6 +174,7 @@ if (only) {
         child.on("message", (m) => { got = m; });
         child.on("close", (code) => (got && code === 0 ? resolve(got) : reject(new Error(`${name} stopped with code ${code}`))));
       });
+      for (const [item, count] of Object.entries(part.receipts)) receipts[item] = (receipts[item] || 0) + count;
       wins[name] = part.wins; failures += part.failures;
       ledgers.checked += part.ledgers.checked; ledgers.wrong.push(...part.ledgers.wrong);
       promises.prices += part.promises.prices; promises.events += part.promises.events; promises.wrong.push(...part.promises.wrong);
@@ -167,7 +188,8 @@ if (only) {
 function report() {
   console.log(`Wins in ${SEEDS} seeded games: ${Object.entries(wins).map(([n, w]) => `${n} ${w}`).join(", ")}`);
   assert(ledgers.checked > SEEDS * 1.5 && ledgers.wrong.length === 0, `The ledger adds up in all ${ledgers.checked} lost games ${ledgers.wrong.slice(0, 3).join(" | ")}`);
-  assert(promises.prices > SEEDS * 5 && promises.events > SEEDS * 5 && promises.wrong.length === 0, `Route prices and event changes match what happened (${promises.prices} prices, ${promises.events} events) ${promises.wrong.slice(0, 3).join(" | ")}`);
+  assert(Object.keys(gear).every(item => receipts[item] > 0), "Every card-bearing purchase exercised " + JSON.stringify(receipts));
+  assert(promises.prices > SEEDS * 5 && promises.events > SEEDS * 5 && promises.wrong.length === 0, `Purchase cards, route prices and event changes match what happened (${promises.prices} prices, ${promises.events} events) ${promises.wrong.slice(0, 3).join(" | ")}`);
   assert(fades.retrain > 0 && fades.held > 0 && fades.lost > 0 && Math.min(...fades.risks) < 33 && Math.max(...fades.risks) > 33, `Fading carriers make both answers right on some routes (${fades.retrain} retrained, ${fades.held} held, ${fades.lost} lost)`);
   assert(wins["brute force"] === 0, "Brute force never finishes");
   assert(wins["adapts to budget"] >= SEEDS * 0.8, "Adapting to the budget finishes at least 80% of games");
