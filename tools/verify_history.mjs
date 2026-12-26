@@ -7,6 +7,7 @@
 // 5. Pure ASCII across repository docs, source and tests (no em/en dashes, no emoji).
 
 import { historyRows, numbers, unsupported } from "./card_history.mjs";
+import { narratives, verifyNarratives } from "./narrative_history.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -70,8 +71,10 @@ for (const hid of historyIds) {
 }
 
 // 3. Check DOS 3.3 INPUT safety (no commas or colons) on src/*.TXT
+const files = new Map();
 for (const fname of ["NODES.TXT", "CARDS.TXT", "EVENTS.TXT", "STORY.TXT", "SECRETS.TXT", "PAGES.TXT"]) {
   const lines = fs.readFileSync(path.join(REPO_ROOT, "src", fname), "utf8").replace(/\r\n/g, "\n").trim().split("\n");
+  if (narratives.includes(fname)) files.set(fname, lines);
   for (let ln = 0; ln < lines.length; ln += 1) {
     if (lines[ln].includes(",") || lines[ln].includes(":")) {
       fail(`${fname}:${ln + 1} contains comma or colon (unsafe for DOS 3.3 INPUT): ${lines[ln]}`);
@@ -81,6 +84,9 @@ for (const fname of ["NODES.TXT", "CARDS.TXT", "EVENTS.TXT", "STORY.TXT", "SECRE
     }
   }
 }
+
+const tagged = verifyNarratives(historyText, rows, files);
+console.log("Checked " + tagged + " narrative lines against docs/history.md.");
 
 // 3b. Check EVENTS.TXT choice labels fit <= 34 chars (39 minus " [1] ")
 const evtLines = fs.readFileSync(path.join(REPO_ROOT, "src", "EVENTS.TXT"), "utf8").replace(/\r\n/g, "\n").trim().split("\n");
