@@ -2,7 +2,7 @@
 // Opens build/baudtrail-play.html from disk in headless Chrome or Edge and plays it.
 // Skipped with a notice when no browser is installed, except in CI, where that fails.
 
-import { spawn } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -25,6 +25,13 @@ function assert(cond, msg) {
   (cond ? console.log : console.error)(`${cond ? "[OK]  " : "[FAIL]"} ${msg}`);
 }
 const profile = fs.mkdtempSync(path.join(os.tmpdir(), "baudtrail-browser-"));
+const blocked = process.argv.includes("--blocked-storage");
+if (blocked) {
+  fs.mkdirSync(path.join(profile, "Default"));
+  fs.writeFileSync(path.join(profile, "Default", "Preferences"), JSON.stringify({
+    profile: { default_content_setting_values: { cookies: 2 } }
+  }));
+}
 const child = spawn(browser, ["--headless=new", "--remote-debugging-port=0", `--user-data-dir=${profile}`,
   "--no-first-run", "--disable-background-networking", "--mute-audio", ...(process.env.CI ? ["--no-sandbox"] : []), "about:blank"]);
 // Ask the browser to close, so its helper processes let go of the profile, then delete the profile.
@@ -75,6 +82,8 @@ try {
   await send("Page.navigate", { url: page });
   const title = await until("PRESS RETURN TO DIAL IN");
   assert(title.startsWith("Picture: a telephone handset"), "The title picture has a text description");
+  const status = await evaluate('document.getElementById("status").textContent');
+  assert(status.includes("this page") === blocked, "Storage warning matches the browser settings");
   await answer("");
   const menu = await until("TOTAL LAB RUNS ON DISK: 0");
   assert(!menu.includes("DIAL IN"), "Screen readers hear only the new text, not the last screen again");
@@ -89,13 +98,17 @@ try {
   assert(await evaluate('document.activeElement.id') === "cmdInput", "After an answer the keyboard is still in the answer box");
   const names = await evaluate('[...document.querySelectorAll("input,select,button")].filter((e) => !(e.getAttribute("aria-label") || e.textContent).trim()).length');
   assert(names === 0, "Every control has a name");
-  // A dilemma written by a student must outlive a reload.
+  // Only persistent storage should retain the student edit across reloads.
   await evaluate('localStorage.setItem("vfs/EVENTS.TXT", localStorage.getItem("vfs/EVENTS.TXT").replace("BUSY%20SIGNAL", "MY%20OWN"))');
   await send("Page.reload");
   await until("PRESS RETURN TO DIAL IN"); await answer("");
-  await until("TOTAL LAB RUNS ON DISK: 1");
-  assert(true, "The logbook survives closing and reopening the page");
-  assert(await evaluate('localStorage.getItem("vfs/EVENTS.TXT").includes("MY%20OWN") && !localStorage.getItem("vfs/EVENTS.ORG").includes("MY%20OWN")'), "Student events survive a reload, with the original kept beside them");
+  await until("TOTAL LAB RUNS ON DISK: " + (blocked ? 0 : 1));
+  if (blocked) {
+    assert(!await evaluate('localStorage.getItem("vfs/EVENTS.TXT").includes("MY%20OWN")'), "Temporary edits end on reload");
+  } else {
+    assert(true, "The logbook survives closing and reopening the page");
+    assert(await evaluate('localStorage.getItem("vfs/EVENTS.TXT").includes("MY%20OWN") && !localStorage.getItem("vfs/EVENTS.ORG").includes("MY%20OWN")'), "Student events survive a reload, with the original kept beside them");
+  }
   // DILEMMA reads the keyboard with GET, one key at a time.
   await evaluate('(() => { const s = document.getElementById("progSel"); s.value = "DILEMMA.bas"; s.dispatchEvent(new Event("change")); })()');
   await until("SELECT (1-3/Q)"); await answer("2"); await until("WHICH LEG"); await answer("1");
@@ -112,5 +125,9 @@ try {
 } finally {
   clearTimeout(giveUp);
   await cleanUp();
+}
+if (!blocked && !failures) {
+  const result = spawnSync(process.execPath, [fileURLToPath(import.meta.url), "--blocked-storage"], { stdio: "inherit" });
+  if (result.status !== 0) failures += 1;
 }
 process.exit(failures > 0 ? 1 : 0);

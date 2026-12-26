@@ -2,6 +2,8 @@
 
 baudtrail is designed to fit inside a single 40-minute school computer lab period on a 64K enhanced Apple IIe running DOS 3.3 (or a local emulator / host runner).
 
+Open `baudtrail-play.html` on a lab machine the day before class. If the player warns that browser storage is unavailable, keep the page open between runs. Reloading or closing it clears saves, edits and the logbook.
+
 ## 40-minute lesson outline
 
 1. **Minutes 0 to 5: Chalkboard seed setup.** Write one 4-digit seed on the board (for example, `1978`, `1984`, `1988` or `1993`). Every student enters the same seed so the entire room faces the exact same line forecasts, busy signals and historical dilemmas.
