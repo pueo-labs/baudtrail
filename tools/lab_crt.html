@@ -549,6 +549,30 @@
     return resp.text();
   }
 
+  // Both the loader and unmodified jsbasic DOS use window.localStorage.
+  // Choose once per page so Reboot and the editor share the same disk.
+  let storageNotice;
+  function prepareStorage() {
+    if (storageNotice !== undefined) return;
+    try {
+      const key = "baudtrail/probe";
+      const storage = window.localStorage;
+      if (storage.getItem(key) === null) {
+        storage.setItem(key, "1");
+        storage.removeItem(key);
+      }
+      storageNotice = "";
+    } catch {
+      const files = new Map();
+      Object.defineProperty(window, "localStorage", { configurable: true, value: {
+        getItem(key) { return files.get(String(key)) ?? null; },
+        setItem(key, value) { files.set(String(key), String(value)); },
+        removeItem(key) { files.delete(String(key)); }
+      } });
+      storageNotice = " Browser storage unavailable. Saves and logbook entries last only until you reload or close this page.";
+    }
+  }
+
   async function preloadDataFiles() {
     // jsbasic stores the text "null" when a missing file is opened and closed.
     // Real DOS 3.3 leaves an empty file, so drop those before the game reads them.
@@ -569,11 +593,18 @@
 
   let runToken = 0;
   let drawing = false;
-  async function bootProgram(progName) {
+  function bootProgram(progName) {
+    startProgram(progName).catch((err) => {
+      document.getElementById("status").textContent = "Could not start " + progName + ": " + (err?.message || err);
+    });
+  }
+
+  async function startProgram(progName) {
     runToken += 1;
     const myToken = runToken;
     pendingReadLine = null; pendingReadChar = null;
     document.getElementById("status").textContent = "Loading " + progName + "...";
+    prepareStorage();
     await preloadDataFiles();
     const src = await sourceText(progName);
     if (!dosObj) dosObj = new DOS(tty);
@@ -585,7 +616,7 @@
     SFX.diskClick();
     runningProgram = basic.compile(src);
     runningProgram.init({ tty, hires, hires2: hires, lores, display, paddle: () => 0 });
-    document.getElementById("status").textContent = "Running " + progName + " (100% Applesoft)";
+    document.getElementById("status").textContent = "Running " + progName + " (100% Applesoft)" + storageNotice;
 
     function driver() {
       if (myToken !== runToken) return;
