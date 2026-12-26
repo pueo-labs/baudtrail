@@ -2,7 +2,7 @@
 
 Every historical fact the game states comes from a row on this page. Sources were verified on Dec 7, Dec 8 and Dec 21, 2026 (PT). Primary or contemporary sources are preferred; a lab card may simplify the wording for a 40-column screen, but it may not add unsourced facts. If a fact is not here, it is not in the game.
 
-Each row carries a stable ID (`H01` through `H16`). Automated checks verify that every lab card in `src/CARDS.TXT` cites a valid ID on this page. The build also compares numbers in each title and four body lines with its own row, ignoring URL targets. It treats V-series names and edition dates as whole values and converts K to thousands. H05 spells two minutes out. H07 uses the lab example of 2,000 characters at 10 bits each, rounded to the nearest second (20,000 / 300 gives 67 seconds and 20,000 / 9,600 gives 2). Card metadata, source labels, narrative files and the meaning of a number still need human review.
+Each row carries a stable ID (`H01` through `H16`). Automated checks verify that every lab card in `src/CARDS.TXT` cites a valid ID on this page. The build also compares numbers in each title and four body lines with its own row, ignoring URL targets. It treats V-series names and edition dates as whole values and converts K to thousands. H05 spells two minutes out. H07 uses the lab example of 2,000 characters at 10 bits each, rounded to the nearest second (20,000 / 300 gives 67 seconds and 20,000 / 9,600 gives 2). Card metadata, source labels and the meaning of a number still need human review.
 
 ## Leg 1: the hobbyist board, 1978
 
@@ -81,7 +81,7 @@ Each row carries a stable ID (`H01` through `H16`). Automated checks verify that
 ### H15: HTTP/0.9 and HTTP/1.0 (1990 to 1996)
 - T. Berners-Lee, R. Fielding and H. Frystyk, RFC 1945, "Hypertext Transfer Protocol -- HTTP/1.0," May 1996 ([RFC 1945](https://www.rfc-editor.org/rfc/rfc1945.txt)).
 - Verified facts: reflects common usage of the World-Wide Web global information initiative since 1990, documenting the transition from simple HTTP/0.9 `GET` requests to HTTP/1.0 requests and headers.
-- An HTTP/0.9 Simple-Response is only the entity body, with no status line or headers; an HTTP/1.0 Full-Response begins with a Status-Line (RFC 1945 sections 4.1 and 6). The [1991 W3 description](https://www.w3.org/Protocols/HTTP/AsImplemented.html) adds that an error reply can be told from a good one only by reading its text.
+- An HTTP/0.9 Simple-Response is only the entity body, with no status line or headers; an HTTP/1.0 Full-Response begins with a Status-Line such as `HTTP/1.0 200 OK` (RFC 1945 sections 4.1, 6 and 6.1.1). The [1991 W3 description](https://www.w3.org/Protocols/HTTP/AsImplemented.html) adds that an error reply can be told from a good one only by reading its text.
 - **Lab card lesson:** a tiny plain-text `GET` request let any computer fetch hypertext across the world without proprietary BBS menus.
 
 ## Leg 5: the last analog modems, 1994 to 2000
@@ -115,3 +115,60 @@ These are best-case figures with no retransmissions, protocol overhead or compre
 ## Fiction
 
 The player, the club (Creekside High Computer Club), the three student roles, the newsletter (`CLUB.TXT`), every board name, phone number, hub message and incident character are invented. Lab cards and setup screens mark invented elements with the word FICTION.
+
+## Narrative sources
+
+Keep one entry per reviewed line with its file, one-based line number, source and exact screen text. Join two sources with + when both apply. A changed or moved line needs a fresh review. The checker compares numbers with the cited rows and flags unlisted years from 1975 through 2000 outside the story headings marked (FICTION). New undated prose still needs a reader to identify historical claims.
+
+FICTION pins invented dates in jokes, endings and the newsletter. MODEL pins simulated connection readouts, game items and numbered shop tips. For example, the Pacific ISP speed is one simulated connection, not the V.90 ceiling. These entries guard against edits without treating gameplay values as sourced facts.
+
+```text
+EVENTS.TXT 21 H13 THEIR SILENT 700 NEEDS NULLS AFTER EACH
+EVENTS.TXT 22 H13 LINE. A NULL IS A BYTE OF NOTHING.
+EVENTS.TXT 88 H05 THE 4 AM TYPO
+EVENTS.TXT 89 H05 A NODE LIST TYPO MAKES EVERY MODEM CALL
+EVENTS.TXT 90 H05 WALT AT 4 AM. WALT IS NOT A COMPUTER.
+EVENTS.TXT 123 H05 SIX ST LOUIS BOARDS WANT THE NEWSLETTER
+EVENTS.TXT 124 H05 KENJI CAN SEND IT ON AS ONE BUNDLE.
+EVENTS.TXT 157 H06 YOUR MODEM ASSUMES 1200. THEIRS SPEAKS
+EVENTS.TXT 158 H07 300. NEITHER ONE IS LISTENING.
+EVENTS.TXT 176 MODEL HANG UP AND USE *70 NEXT TIME
+EVENTS.TXT 209 FICTION 1978. WITNESSES NOW SWEAR IN ON IT.
+EVENTS.TXT 226 H09 PACKING CAN SEND THEM AS A SHORT CODE.
+EVENTS.TXT 276 H11 THE WHOLE DORM IS DOWNLOADING MOSAIC.
+EVENTS.TXT 295 H10 SHOW THE APRIL 1993 CERN NOTICE
+EVENTS.TXT 310 H15 HTTP/0.9 IS ONE LINE. YOU GET THE PAGE
+EVENTS.TXT 311 H15 AND IT HANGS UP. IT NEVER SAYS HELLO.
+EVENTS.TXT 344 H12 THE ISP HAS A DIGITAL LINE AND AN OLD
+EVENTS.TXT 345 H12 ANALOG POOL. GREG ANSWERS THE OLD ONE.
+EVENTS.TXT 346 H12 DIAL THE DIGITAL LINE FOR V.90
+EVENTS.TXT 395 H12 V.90 GETS FILES AT 56K. IT SENDS SLOWER
+EVENTS.TXT 411 FICTION STORED UNTIL THE YEAR 2000
+EVENTS.TXT 412 FICTION A SYSOP WILL STORE THE FILE UNTIL 2000.
+EVENTS.TXT 419 FICTION YOU GOT A RECEIPT. IT EXPIRES IN 1999.
+STORY.TXT 43 H10 CERN GAVE THE WEB SOFTWARE AWAY. DEVON
+STORY.TXT 128 FICTION CREEKSIDE COMPUTER CLUB - ISSUE 1 1978
+STORY.TXT 154 FICTION SHE SAID SO IN 1978. NOW TERRY ASKS.
+STORY.TXT 164 FICTION BUT THE STATE SAWED THE CHAIR IN 1993.
+STORY.TXT 226 FICTION 1984. HE HAS NOW RETIRED.
+PAGES.TXT 3 MODEL CBBS-STYLE MSG #42 (300 BAUD)
+PAGES.TXT 10 MODEL FIDONET MAIL SESSION NET 115
+PAGES.TXT 11 H05 > NETMAIL PACKET QUEUED FOR 4AM RUN.
+PAGES.TXT 17 H07+H08 ROCKY BACKBONE 9600/V.42 NODE
+PAGES.TXT 18 MODEL > CRC-16 CHECK OK. TRUNK CLEAN.
+PAGES.TXT 24 H15 > GET /CLUB.HTML       (HTTP/0.9)
+PAGES.TXT 26 H15 [CLOSED] NO STATUS LINE IN 0.9 REPLIES
+PAGES.TXT 27 H15 (1.0 STARTS WITH - HTTP/1.0 200 OK)
+PAGES.TXT 31 MODEL PACIFIC ISP PPP - 53333 DN / 33600 UP
+PAGES.TXT 38 H15 > GET /CLUB.HTML       (HTTP/0.9)
+PAGES.TXT 40 H15 [CLOSED] NO STATUS LINE IN 0.9 REPLIES
+PAGES.TXT 41 H15 (1.0 STARTS WITH - HTTP/1.0 200 OK)
+PAGES.TXT 53 MODEL 3. BUY XMODEM HAYES AT V.32 AND V.42!
+PAGES.TXT 72 H07 LESSON - 300 BAUD TAKES 67S PLUS EVERY
+PAGES.TXT 73 H09 REDIAL. FAST MODEMS AND V.42BIS HELP.
+PAGES.TXT 79 MODEL HAYES REDIALS FOR YOU. *70 STOPS CALL
+PAGES.TXT 80 MODEL WAITING.
+PAGES.TXT 86 H02 LESSON - A CHECKSUM ONLY FINDS DAMAGE.
+PAGES.TXT 87 H02 A CLEAN RESEND REPAIRS IT.
+PAGES.TXT 95 H12 PEAK DIAL-UP (V.90 56K)
+```

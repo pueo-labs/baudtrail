@@ -97,7 +97,7 @@ node tools/build.mjs
 ```
 
 Individual tools:
-- `node tools/verify_history.mjs` (verifies all 16 lab cards against `docs/history.md`, DOS 3.3 `INPUT` safety, 40-column wrap and pure ASCII)
+- `node tools/verify_history.mjs` (verifies all 16 lab cards and tagged narrative lines against `docs/history.md`, DOS 3.3 `INPUT` safety, 40-column wrap and pure ASCII)
 - `node tools/run_audit.mjs` (runs `tools/AUDIT.bas` on pinned `jsbasic` against all clean `.bas` files and 11 planted violation fixtures)
 - `node tools/run_tests.mjs` (runs Applesoft unit tests, scripted E2E playthroughs, 39-column layout checks and VFS security checks on pinned `jsbasic`)
 - `node tools/test_hub.mjs` (hub check, resend and keep from one frozen state, the HTTP/0.9 reply and every `LABCALC` drill, including all 309 one-letter slips and swaps of a class code)
