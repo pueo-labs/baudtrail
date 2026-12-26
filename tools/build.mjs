@@ -105,6 +105,30 @@ async function runChecks(checks) {
   }
 }
 
+// The browser runs source text. Check what DOS players actually READ after
+// tokenization too. All DATA in these programs occupies its own numbered line.
+function verifyDiskData(ac, disk, name, source) {
+  function records(listing) {
+    const lines = new Map();
+    for (const line of listing.split(/\r\n?|\n/)) {
+      const match = /^\s*(\d+)\s+DATA\s+(.*)$/i.exec(line);
+      if (!match) continue;
+      const [, number, fields] = match;
+      if (lines.has(number)) throw new Error(name + " duplicate DATA line " + number);
+      lines.set(number, fields);
+    }
+    return lines;
+  }
+  const expected = records(source.toString("ascii"));
+  const actual = records(runAc(ac, ["-e", disk, name]));
+  for (const number of new Set([...expected.keys(), ...actual.keys()])) {
+    if (actual.get(number) !== expected.get(number)) {
+      throw new Error(name + " DATA mismatch on disk at line " + number +
+        "\nsource: " + expected.get(number) + "\ndisk: " + actual.get(number));
+    }
+  }
+}
+
 function buildDiskImage(ac, targetDsk) {
   if (fs.existsSync(targetDsk)) fs.unlinkSync(targetDsk);
   runAc(ac, ["-dos140", targetDsk]);
@@ -118,6 +142,7 @@ function buildDiskImage(ac, targetDsk) {
   for (const entry of basEntries) {
     const src = fs.readFileSync(entry.file);
     runAc(ac, ["-bas", targetDsk, entry.diskName], src);
+    verifyDiskData(ac, targetDsk, entry.diskName, src);
   }
 
   // EVENTS.ORG lets DILEMMA put the shipped events back.
