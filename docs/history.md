@@ -2,7 +2,7 @@
 
 Every historical fact the game states comes from a row on this page. Sources were verified on Dec 7, Dec 8 and Dec 21, 2026 (PT). Primary or contemporary sources are preferred; a lab card may simplify the wording for a 40-column screen, but it may not add unsourced facts. If a fact is not here, it is not in the game.
 
-Each row carries a stable ID (`H01` through `H16`). Automated checks verify that every lab card in `src/CARDS.TXT` cites a valid ID on this page.
+Each row carries a stable ID (`H01` through `H16`). Automated checks verify that every lab card in `src/CARDS.TXT` cites a valid ID on this page. The build also compares numbers in each title and four body lines with its own row, ignoring URL targets. It treats V-series names and edition dates as whole values and converts K to thousands. H05 spells two minutes out. H07 uses the lab example of 2,000 characters at 10 bits each, rounded to the nearest second (20,000 / 300 gives 67 seconds and 20,000 / 9,600 gives 2). Card metadata, source labels, narrative files and the meaning of a number still need human review.
 
 ## Leg 1: the hobbyist board, 1978
 

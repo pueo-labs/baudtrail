@@ -1,11 +1,12 @@
 #!/usr/bin/env node
 // Verifies:
 // 1. Every lab card ID in src/CARDS.TXT cites an existing row in docs/history.md.
-// 2. Every source row H01..H12 in docs/history.md is covered by src/CARDS.TXT.
+// 2. Every source row H01..H16 in docs/history.md is covered by src/CARDS.TXT.
 // 3. No unquoted commas or colons in DOS 3.3 INPUT text files (NODES.TXT, CARDS.TXT, EVENTS.TXT).
 // 4. All display lines fit 40-column Apple IIe screen (<= 39 chars).
 // 5. Pure ASCII across repository docs, source and tests (no em/en dashes, no emoji).
 
+import { historyRows, numbers, unsupported } from "./card_history.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -21,10 +22,9 @@ function fail(msg) {
 
 // 1. Extract H## IDs from docs/history.md
 const historyText = fs.readFileSync(path.join(REPO_ROOT, "docs", "history.md"), "utf8");
-const historyIds = new Set();
-for (const match of historyText.matchAll(/^###\s+(H\d{2}):/gm)) {
-  historyIds.add(match[1]);
-}
+const rows = historyRows(historyText);
+const historyIds = new Set(rows.keys());
+let checked = 0;
 console.log(`Found ${historyIds.size} sourced history rows in docs/history.md: ${[...historyIds].sort().join(", ")}`);
 
 // 2. Parse src/CARDS.TXT
@@ -39,7 +39,13 @@ for (let i = 0; i < cardCount; i += 1) {
   const title = cardsLines[idx++];
   const body = [cardsLines[idx++], cardsLines[idx++], cardsLines[idx++], cardsLines[idx++]];
   const src = cardsLines[idx++];
+  if (cardIds.has(id)) fail("Duplicate card " + id);
   cardIds.add(id);
+  const claims = [title, ...body].join(" ");
+  checked += numbers(claims).length;
+  for (const value of unsupported(id, claims, rows)) {
+    fail("Card " + id + " has unsupported number " + value);
+  }
 
   if (!historyIds.has(id)) {
     fail(`Card ${id} has no matching ### ${id}: row in docs/history.md`);
@@ -122,4 +128,4 @@ if (errors > 0) {
   console.error(`\nHistory and formatting check failed with ${errors} error(s).`);
   process.exit(1);
 }
-console.log(`All ${historyIds.size} lab cards verified against docs/history.md; DOS 3.3 data and pure-ASCII checks passed.`);
+console.log(`Checked ${checked} numeric claims in ${cardIds.size} card titles and bodies against docs/history.md; DOS 3.3 data and pure-ASCII checks passed.`);

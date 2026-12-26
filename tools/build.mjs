@@ -165,6 +165,7 @@ if (!skipChecks) {
   console.log("=== Steps 1 to 3: data checks, language audit, unit, playthrough, hub, balance, junk-input and storage tests ===");
   await runChecks([
     ["tools/verify_history.mjs"],
+    ["tools/test_card_history.mjs"],
     ["tools/run_audit.mjs"],
     ["tools/run_tests.mjs"],
     ["tools/test_hub.mjs"],
