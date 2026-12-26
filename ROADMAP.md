@@ -150,6 +150,12 @@ Needs people and hardware, so it cannot be closed by CI. Protocol: [docs/playtes
 
 **Exit:** at least one full game on a real enhanced IIe recorded with date, setup and GC timing notes.
 
+### Purchase cards in the classroom trial
+
+The shop now shows a sourced card with each of six upgrades using the existing confirmation pause. On 30 fresh disks with seeds 1000 + 37k for k from 0 through 29, the adaptive balance policy produced 302 card displays versus 132 at commit 61bb18e. Both versions won 22 times. Counting every SRC H line includes repeats. The transcript grew by about 1,776 characters per run. The regular 100-seed test still checks all four habits and now checks purchase screens against expected card IDs and sources.
+
+The next [classroom check](https://github.com/pueo-labs/baudtrail/issues/24) needs actual reading times. Whether both runs fit and whether anyone recalls more remain open. No experiment groups or changes to the class code are in this build.
+
 ## Next, in order of expected effect
 
 1. One class through the learning check ([issue 10](https://github.com/pueo-labs/baudtrail/issues/10)) and first-time players ([issue 4](https://github.com/pueo-labs/baudtrail/issues/4)). Results here should decide what to build next.

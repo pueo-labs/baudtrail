@@ -21,8 +21,9 @@ Players who have not seen the code, on a 40-column screen. Ask the questions wit
 1. First run with no hints. Did it end early, and can they say why?
 2. Second run on the same seed. Did they finish inside one class period?
 3. At a hub with a damaged copy: "What changed your copy, and what did not?"
-4. After the `LABCALC` drill: "Why did the two copies end as they did?"
-5. Ask them to repeat the repair on a new run without help.
+4. When the shop shows a card, record whether the player reads it, how long they pause and whether they use the example on a later leg. Count this time in the two-run class period.
+5. After the `LABCALC` drill: "Why did the two copies end as they did?"
+6. Ask them to repeat the repair on a new run without help.
 
 For a class, use the matched question forms in [learning-check.md](learning-check.md) and log class totals only.
 
