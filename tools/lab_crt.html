@@ -34,6 +34,20 @@
   }
   * { box-sizing: border-box; }
   .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: pre; }
+  .skip-link {
+    position: absolute;
+    left: -9999px;
+    top: 8px;
+    background: var(--screen-bg);
+    color: var(--fg);
+    border: 2px solid var(--fg);
+    padding: 6px 10px;
+    border-radius: 4px;
+    text-decoration: none;
+    font-size: 13px;
+    z-index: 10;
+  }
+  .skip-link:focus { left: 12px; }
   body {
     margin: 0;
     padding: 18px;
@@ -65,7 +79,7 @@
     border-bottom: 1px solid var(--border);
     font-size: 13px;
   }
-  .brand { font-weight: bold; letter-spacing: 2px; }
+  .brand { margin: 0; font-size: inherit; font-weight: bold; letter-spacing: 2px; }
   .controls { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
   select, button {
     background: var(--screen-bg);
@@ -79,6 +93,9 @@
   }
   button:hover, select:hover { border-color: var(--fg); }
   :focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
+  @media (forced-colors: active) {
+    :focus-visible { outline: 2px solid Highlight; outline-offset: 2px; }
+  }
   .crt-wrap {
     position: relative;
     background: var(--screen-bg);
@@ -122,10 +139,11 @@
 </style>
 </head>
 <body class="theme-green">
+  <a id="skipLink" class="skip-link" href="#cmdInput">Skip to answer input</a>
   <div class="bezel">
-    <div class="topbar">
-      <div class="brand">ROOM 204 // APPLE IIE LAB CRT</div>
-      <div class="controls">
+    <header class="topbar">
+      <h1 class="brand">ROOM 204 // APPLE IIE LAB CRT</h1>
+      <div class="controls" role="toolbar" aria-label="Player controls">
         <select id="progSel" aria-label="Program">
           <option value="BAUDTRAIL.bas">RUN BAUDTRAIL</option>
           <option value="LABCALC.bas">RUN LABCALC</option>
@@ -141,27 +159,31 @@
           <option value="silent700">Font: Silent 700 Thermal</option>
           <option value="boldcrt">Font: Bold Lab CRT</option>
         </select>
-        <button id="scanBtn" type="button">Scanlines: ON</button>
-        <button id="sfxBtn" type="button">Modem SFX: ON</button>
+        <button id="scanBtn" type="button" aria-pressed="true">Scanlines: ON</button>
+        <button id="sfxBtn" type="button" aria-pressed="true">Modem SFX: ON</button>
         <button id="voiceBtn" type="button">Retro Voice: ECHO-II</button>
+        <button id="repeatBtn" type="button" aria-label="Repeat current screen">Repeat</button>
         <button id="resetBtn" type="button">Reboot</button>
       </div>
-    </div>
+    </header>
 
-    <div class="crt-wrap">
-      <canvas id="crt" width="560" height="384" aria-hidden="true"></canvas>
-      <pre id="screenText" class="sr-only" role="log" aria-live="polite" aria-label="Game screen"></pre>
-    </div>
+    <main id="gameMain" aria-label="Game terminal">
+      <div class="crt-wrap">
+        <canvas id="crt" width="560" height="384" aria-hidden="true"></canvas>
+        <pre id="screenText" class="sr-only" role="log" aria-live="polite" aria-atomic="true" aria-relevant="additions text" aria-label="Game screen"></pre>
+      </div>
 
-    <form class="input-row" id="inputForm" autocomplete="off">
-      <input id="cmdInput" type="text" aria-label="Your answer" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Type command or press Enter..." autofocus>
-      <button type="submit">RETURN</button>
-    </form>
+      <form class="input-row" id="inputForm" autocomplete="off">
+        <input id="cmdInput" type="text" aria-label="Your answer" aria-describedby="inputHint" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Type command or press Enter..." autofocus>
+        <button id="submitBtn" type="submit">RETURN</button>
+      </form>
+      <span id="inputHint" class="sr-only">Type your answer and press Enter. Press Alt+R to repeat the current screen.</span>
+    </main>
 
-    <div class="footer">
-      <span id="status" role="status">Loading Applesoft BASIC...</span>
+    <footer class="footer">
+      <span id="status" role="status" aria-live="polite" aria-atomic="true">Loading Applesoft BASIC...</span>
       <span>100% local tooling (jsbasic, no Apple ROMs, no network telemetry)</span>
-    </div>
+    </footer>
   </div>
 
 <script>
@@ -514,13 +536,43 @@
     }
   };
   let typedKeys = [];
+  let lastAnnounced = "";
+  let repeatTimer = null;
+  let focusInputOnNextPrompt = true;
+
+  function setScreenAnnouncement(text) {
+    const el = document.getElementById("screenText");
+    if (repeatTimer) { clearTimeout(repeatTimer); repeatTimer = null; }
+    if (text && el.textContent === text) {
+      el.textContent = "";
+      repeatTimer = setTimeout(() => { repeatTimer = null; el.textContent = text; }, 20);
+    } else {
+      el.textContent = text;
+    }
+    if (text) lastAnnounced = text;
+  }
+
+  function shouldFocusInput() {
+    if (focusInputOnNextPrompt) return true;
+    const active = document.activeElement;
+    if (!active || active === document.body || active === document.documentElement) return true;
+    return ["cmdInput", "submitBtn", "skipLink", "progSel", "resetBtn", "repeatBtn"].includes(active.id);
+  }
+
   function announce(prompt) {
       renderCRT();
       const picture = PICTURES.find(([cue]) => (prompt || "").includes(cue));
       const said = spoken.split("\n").map((l) => l.trimEnd()).filter((l) => /[A-Z0-9]/i.test(l));
-      document.getElementById("screenText").textContent = [...(picture ? [picture[1]] : []), ...said].join("\n");
+      const nextText = [...(picture ? [picture[1]] : []), ...said].join("\n");
+      setScreenAnnouncement(nextText);
       spoken = "";
-      document.getElementById("cmdInput").focus();
+      if (shouldFocusInput()) document.getElementById("cmdInput").focus();
+      focusInputOnNextPrompt = false;
+  }
+
+  function repeatCurrentScreen() {
+    if (!lastAnnounced) return;
+    setScreenAnnouncement(lastAnnounced);
   }
 
   const lores = {
@@ -612,7 +664,8 @@
     chars.fill(" "); styles.fill(0); loresPixels.fill(0);
     dispState.graphics = false;
     tty.textWindow = { left: 0, width: 40, top: 0, height: 24 };
-    cx = 0; cy = 0; lineBuf = ""; spoken = ""; typedKeys = [];
+    cx = 0; cy = 0; lineBuf = ""; spoken = ""; typedKeys = []; lastAnnounced = "";
+    focusInputOnNextPrompt = true;
     SFX.diskClick();
     runningProgram = basic.compile(src);
     runningProgram.init({ tty, hires, hires2: hires, lores, display, paddle: () => 0 });
@@ -634,7 +687,7 @@
       }
       if (!drawing) { drawing = true; requestAnimationFrame(() => { drawing = false; renderCRT(); }); }
       if (st === basic.STATE_RUNNING) setTimeout(driver, 4);
-      else if (st === basic.STATE_STOPPED) { announce(); document.getElementById("status").textContent = "Program ended. Click Reboot to restart."; }
+      else if (st === basic.STATE_STOPPED) { announce(); document.getElementById("status").textContent = "Program ended. Activate Reboot to restart."; }
     }
     setTimeout(driver, 0);
   }
@@ -645,6 +698,8 @@
     const inp = document.getElementById("cmdInput");
     const val = inp.value;
     inp.value = "";
+    focusInputOnNextPrompt = true;
+    inp.focus();
     if (pendingReadLine) {
       const cb = pendingReadLine;
       pendingReadLine = null;
@@ -670,15 +725,28 @@
   document.getElementById("scanBtn").addEventListener("click", (e) => {
     scanlines = !scanlines;
     e.target.textContent = "Scanlines: " + (scanlines ? "ON" : "OFF");
+    e.target.setAttribute("aria-pressed", String(scanlines));
     renderCRT();
   });
   document.getElementById("sfxBtn").addEventListener("click", (e) => {
     sfxEnabled = !sfxEnabled;
     e.target.textContent = "Modem SFX: " + (sfxEnabled ? "ON" : "OFF");
+    e.target.setAttribute("aria-pressed", String(sfxEnabled));
   });
   document.getElementById("voiceBtn").addEventListener("click", (e) => {
     voiceMode = voiceMode === "echo" ? "webspeech" : voiceMode === "webspeech" ? "off" : "echo";
     e.target.textContent = "Retro Voice: " + (voiceMode === "echo" ? "ECHO-II" : voiceMode === "webspeech" ? "SPEECH" : "OFF");
+  });
+  document.getElementById("repeatBtn").addEventListener("click", () => repeatCurrentScreen());
+  document.getElementById("skipLink").addEventListener("click", (e) => {
+    e.preventDefault();
+    document.getElementById("cmdInput").focus();
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.altKey && !e.ctrlKey && !e.metaKey && e.key.toLowerCase() === "r") {
+      e.preventDefault();
+      repeatCurrentScreen();
+    }
   });
   document.getElementById("progSel").addEventListener("change", (e) => bootProgram(e.target.value));
   document.getElementById("resetBtn").addEventListener("click", () => bootProgram(document.getElementById("progSel").value));
