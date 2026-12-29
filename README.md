@@ -109,6 +109,7 @@ Individual tools:
 - `node tools/test_storage.mjs [section]` (old save formats, damaged files, disk errors and a power cut at every byte of a save or logbook write; host results, not real floppy results)
 - `node tools/build_player.mjs` (packs the one-file browser version into `build/`)
 - `node tools/test_player.mjs` (opens that file from disk in headless Chrome or Edge, starts a run, reopens it and checks that nothing touched the network)
+- `node tools/compare_receipt.mjs` / `node tools/test_parity.mjs` (extracts tokenized `BAUDTRAIL` and DOS 3.3 data files back out of `build/baudtrail.dsk`, verifies 100% prompt-by-prompt 40x24 screen parity against `src/` and `build/baudtrail-play.html` with planted disk-bug negative controls, estimates Apple IIe run time from exact statement and DOS read counts, and compares optional local MAME receipts produced with `tools/emu_receipt.lua`)
 - `node tools/render_screenshots.mjs` (regenerates the phosphor CRT screenshots in `docs/screenshots/` directly from live execution)
 
 Toolchain pins:

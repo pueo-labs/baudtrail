@@ -37,6 +37,28 @@ Test `build/baudtrail-play.html` opened from disk with a screen reader (NVDA, JA
 4. Trigger `Alt+R` (or the Repeat control) mid-leg and confirm the current screen is re-read without advancing the game.
 5. Toggle Scanlines and Modem SFX from the keyboard and confirm pressed state changes are announced.
 
+## Local MAME emulator screen-parity receipt
+
+Run this locally with your own enhanced Apple IIe ROM and DOS 3.3 system disk (never in CI):
+
+1. Build the disk image and export a deterministic scripted input file:
+   ```bash
+   node tools/build.mjs --skip-checks
+   node tools/compare_receipt.mjs --export-script build/script-1978.json --scenario early-failure-1978
+   ```
+2. Boot MAME locally with your DOS 3.3 system disk in drive 1, `build/baudtrail.dsk` in drive 2, and `tools/emu_receipt.lua`:
+   ```bash
+   BAUDTRAIL_SCRIPT=build/script-1978.json \
+   BAUDTRAIL_RECEIPT_OUT=build/mame-receipt-1978.json \
+   mame apple2ee -sl6 diskii -flop1 /path/to/dos33.dsk -flop2 build/baudtrail.dsk \
+     -nothrottle -autoboot_script tools/emu_receipt.lua
+   ```
+3. Compare the emulator receipt against `build/baudtrail.dsk` and inspect measured emulated seconds vs host estimates:
+   ```bash
+   node tools/compare_receipt.mjs --compare build/mame-receipt-1978.json
+   ```
+4. Repeat with `--scenario full-lab-1978` to time a complete five-leg run and check whether any single pause exceeds one second. Record MAME version, DOS 3.3 source, disk SHA-256, and measured times in the log below once run.
+
 ## Log
 
 | date | who or what | version | setup | result |
