@@ -9,7 +9,7 @@ Five short questions to ask before and after play. They use situations the game 
 3. Give each student the other form. Swapping forms keeps one form being easier from looking like learning.
 4. Score each answer 0, 1 or 2 with the key. Write only class totals in [playtests.md](playtests.md): no names, initials or individual scores.
 
-A rise in the total shows this class did better after the lesson. It does not show that the game caused it. For that, compare with a class that spent the same time on another lesson.
+A rise in the total shows this class did better after the lesson. It does not show that the game caused it. For that, compare with a class that spent the same time on another lesson. When pairing this check with a class-period card-exposure comparison (Issue #24), follow [docs/class-comparison.md](class-comparison.md) to retain these Form A / Form B class totals while tracking selective exposure, early failures and the 40-minute period budget.
 
 ## Form A
 

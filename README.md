@@ -103,6 +103,7 @@ Individual tools:
 - `node tools/test_hub.mjs` (hub check, resend and keep from one frozen state, the HTTP/0.9 reply and every `LABCALC` drill, including all 309 one-letter slips and swaps of a class code)
 - `node tools/test_balance.mjs` (no dilemma or route may be one-sided; seeded play must reward adapting to the budget; the post-mortem ledger must add up in every lost game; route prices and event results on screen must match what happens)
 - `node tools/teacher_pack.mjs` / `node tools/test_teacher_pack.mjs` (searches and verifies paired one-clue route dilemmas in unmodified `src/BAUDTRAIL.bas`, checking exact PRNG stream equality, counterfactual cost, 25-stream post-junction RNG invariance, and negative-control rejection filters)
+- `node tools/class_comparison.mjs` / `node tools/test_class_comparison.mjs` (offline class-period comparison fixture and verifier for Issue #24: replays early-failure and full runs in even and odd seed parities on unmodified `src/BAUDTRAIL.bas`, enforces primary ITT denominators, unseen-card recall guards, privacy checks, 40-minute budget tracking, and `#10` transfer-check retention)
 - `node tools/test_dilemma.mjs` (one broken events file per rule, a written dilemma met in the game, restore, and a full or locked disk)
 - `node tools/test_fuzz.mjs [lane]` (junk answers at every prompt: no crash, no overlong line, no text wiped before it can be read)
 - `node tools/test_storage.mjs [section]` (old save formats, damaged files, disk errors and a power cut at every byte of a save or logbook write; host results, not real floppy results)
@@ -122,6 +123,7 @@ Toolchain pins:
 - [docs/lore.md](docs/lore.md): story, cast and writing rules (FICTION, with spoilers).
 - [docs/classroom-guide.md](docs/classroom-guide.md): 40-minute teacher lesson outline, chalkboard seeds and `LIST` exercises.
 - [docs/teacher-pack.md](docs/teacher-pack.md): 10 verified, replayable one-clue route dilemma pairs with shareable Challenge IDs, counterfactual costs and rejection counts.
+- [docs/class-comparison.md](docs/class-comparison.md): exploratory class-period comparison protocol with selective-exposure ITT controls, matched seed-parity clustering, 40-minute timing budget and `#10` transfer-check retention.
 - [docs/learning-check.md](docs/learning-check.md): before-and-after questions, scoring key and 2026 CSTA standards fit.
 - [docs/playtests.md](docs/playtests.md): protocol and log for real-hardware and first-time-player sessions.
 - [docs/history.md](docs/history.md): every historical fact the game states (`H01` through `H16`), with its source.

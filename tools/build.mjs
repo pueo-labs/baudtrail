@@ -172,6 +172,7 @@ if (!skipChecks) {
     ["tools/test_story.mjs"],
     ["tools/test_balance.mjs"],
     ["tools/test_teacher_pack.mjs"],
+    ["tools/test_class_comparison.mjs"],
     ["tools/test_dilemma.mjs"],
     ...["0", "1", "2", "3", "4"].map((lane) => ["tools/test_fuzz.mjs", lane]),
     ...["states-host", "states-rom", "cuts-0", "cuts-1", "cuts-2", "cuts-3", "faults"].map((part) => ["tools/test_storage.mjs", part])
