@@ -14,6 +14,8 @@ Open `baudtrail-play.html` on a lab machine the day before class. If the player 
 
 ## Curated chalkboard seeds
 
+For paired classroom warmups where two groups share the same seed, role, leg, forecast and PRNG stream and differ in only one HUD clue, see [docs/teacher-pack.md](teacher-pack.md) (10 verified pairs with shareable Challenge IDs, verified in unmodified `src/BAUDTRAIL.bas`).
+
 | Seed | Suggested classroom focus |
 |---|---|
 | `1978` | Classic balanced run: tests early 300-baud static and XMODEM value |
