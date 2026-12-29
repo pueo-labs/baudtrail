@@ -76,6 +76,16 @@ try {
     throw new Error(`Never saw "${text}". Status: ${status}. Script errors: ${problems.join("; ") || "none"}. Screen:\n${now}`);
   }
   const answer = (text) => evaluate(`(() => { const i = document.getElementById("cmdInput"); i.value = ${JSON.stringify(text)}; document.getElementById("inputForm").requestSubmit(); })()`);
+  async function pressKey(key, code, windowsVirtualKeyCode, modifiers = 0, text = "") {
+    await send("Input.dispatchKeyEvent", { type: "keyDown", key, code, windowsVirtualKeyCode, modifiers, ...(text ? { text, unmodifiedText: text } : {}) });
+    await send("Input.dispatchKeyEvent", { type: "keyUp", key, code, windowsVirtualKeyCode, modifiers });
+  }
+  async function typeAndEnter(text) {
+    for (const ch of text) {
+      await send("Input.dispatchKeyEvent", { type: "char", text: ch, unmodifiedText: ch });
+    }
+    await pressKey("Enter", "Enter", 13, 0, "\r");
+  }
 
   closeBrowser = () => send("Browser.close");
   await send("Runtime.enable"); await send("Network.enable"); await send("Page.enable");
@@ -84,18 +94,111 @@ try {
   assert(title.startsWith("Picture: a telephone handset"), "The title picture has a text description");
   const status = await evaluate('document.getElementById("status").textContent');
   assert(status.includes("this page") === blocked, "Storage warning matches the browser settings");
-  await answer("");
+
+  // Landmarks, live-region contract, skip link, keyboard focus ring, and toolbar toggles (Issue #14).
+  const a11y = await evaluate(`(() => {
+    const sr = document.getElementById("screenText");
+    const inp = document.getElementById("cmdInput");
+    return {
+      header: !!document.querySelector("header"),
+      h1: !!document.querySelector("h1"),
+      main: !!document.querySelector("main"),
+      footer: !!document.querySelector("footer"),
+      toolbar: !!document.querySelector('[role="toolbar"]'),
+      skipLink: document.getElementById("skipLink")?.getAttribute("href") === "#cmdInput",
+      liveRole: sr?.getAttribute("role"),
+      liveMode: sr?.getAttribute("aria-live"),
+      liveAtomic: sr?.getAttribute("aria-atomic"),
+      describedBy: inp?.getAttribute("aria-describedby"),
+      hintText: document.getElementById("inputHint")?.textContent?.trim() || "",
+      positiveTabindex: document.querySelectorAll('[tabindex]:not([tabindex="0"]):not([tabindex="-1"])').length
+    };
+  })()`);
+  assert(a11y.header && a11y.h1 && a11y.main && a11y.footer && a11y.toolbar && a11y.skipLink, "Semantic landmarks, heading, toolbar, and skip link are present");
+  assert(a11y.liveRole === "log" && a11y.liveMode === "polite" && a11y.liveAtomic === "true", "Screen live region uses polite atomic log announcements");
+  assert(a11y.describedBy === "inputHint" && a11y.hintText.length > 0 && a11y.positiveTabindex === 0, "Answer input has keyboard hint and natural tab order");
+
+  // Keyboard-only skip link and toolbar toggle check without any mouse clicks.
+  await evaluate('document.getElementById("skipLink").focus()');
+  assert(await evaluate('document.activeElement.id') === "skipLink", "Skip link can receive keyboard focus");
+  await pressKey("Enter", "Enter", 13, 0, "\r");
+  assert(await evaluate('document.activeElement.id') === "cmdInput", "Activating skip link moves keyboard focus to the answer input");
+
+  await evaluate('document.getElementById("scanBtn").focus()');
+  await pressKey("Tab", "Tab", 9);
+  assert(await evaluate('document.activeElement.id') === "sfxBtn", "Tab advances across toolbar controls");
+  const focusRing = await evaluate('(() => { const s = getComputedStyle(document.activeElement); return s.outlineStyle !== "none" && parseFloat(s.outlineWidth) >= 2; })()');
+  assert(focusRing, "Keyboard-focused toolbar controls show a visible focus outline");
+  assert(await evaluate('document.getElementById("sfxBtn").getAttribute("aria-pressed")') === "true", "Modem SFX toggle exposes aria-pressed=true initially");
+  await pressKey(" ", "Space", 32, 0, " ");
+  assert(await evaluate('document.getElementById("sfxBtn").getAttribute("aria-pressed")') === "false", "Pressing Space toggles Modem SFX aria-pressed to false");
+  await pressKey(" ", "Space", 32, 0, " ");
+  assert(await evaluate('document.getElementById("sfxBtn").getAttribute("aria-pressed")') === "true", "Pressing Space restores Modem SFX aria-pressed to true");
+
+  // Alt+R pulses the live region and re-announces the current screen without advancing the prompt.
+  await pressKey("r", "KeyR", 82, 1);
+  const repeated = await until("PRESS RETURN TO DIAL IN");
+  assert(repeated.startsWith("Picture: a telephone handset"), "Alt+R repeats the current screen without advancing the game");
+
+  // Return focus to answer box and play Leg 1 purely with real keyboard events (Mode 2 shows the route map!).
+  await evaluate('document.getElementById("cmdInput").focus()');
+  await typeAndEnter("");
   const menu = await until("TOTAL LAB RUNS ON DISK: 0");
   assert(!menu.includes("DIAL IN"), "Screen readers hear only the new text, not the last screen again");
-  assert(true, "Opens from disk, draws the title and reaches the menu");
-  await answer("1"); await until("\nSEED:"); await answer("1978");
-  await until("ROLE (1-3)"); await answer("2");
-  await until("MODE (1-3)"); await answer("3");
-  await until("FIRST RUNS OFTEN FAIL"); await answer("");
-  await until("MORNING ANNOUNCEMENTS"); await answer("");
+  assert(await evaluate('document.activeElement.id') === "cmdInput", "Focus stays in the answer box after pressing Enter on the title");
+  await typeAndEnter("1"); await until("\nSEED:");
+  assert(await evaluate('document.activeElement.id') === "cmdInput", "Focus stays in the answer box at SEED prompt");
+  await typeAndEnter("1978");
+  await until("ROLE (1-3)"); await typeAndEnter("2");
+  await until("MODE (1-3)"); await typeAndEnter("2");
+  await until("FIRST RUNS OFTEN FAIL"); await typeAndEnter("");
+  const routeMap = await until("PRESS RETURN FOR ROUTE OPTIONS");
+  assert(routeMap.startsWith("Picture: a map of the United States"), "The route map picture has a text description");
+  assert(!routeMap.includes("FIRST RUNS OFTEN FAIL"), "Route map announces only new text, not the previous intro screen");
+  assert(await evaluate('document.activeElement.id') === "cmdInput", "Focus stays in the answer box on the route map screen");
+  await typeAndEnter("");
+  const story = await until("MORNING ANNOUNCEMENTS");
+  assert(!story.includes("Picture: a map of the United States"), "Opening story does not re-read the prior route map description");
+  assert(await evaluate('document.activeElement.id') === "cmdInput", "Focus stays in the answer box on the opening story");
+  await typeAndEnter("");
   const route = await until("CHOOSE ROUTE");
-  assert(route.includes("QT:22 MN:40") && route.includes("SD:1978"), "Starts a seeded run and exposes the screen as text for screen readers");
+  assert(route.includes("QT:19 MN:36") && route.includes("SD:1978"), "Starts a seeded run and exposes the screen as text for screen readers");
+  assert(!route.includes("MORNING ANNOUNCEMENTS"), "Route selection does not re-read the prior story screen");
   assert(await evaluate('document.activeElement.id') === "cmdInput", "After an answer the keyboard is still in the answer box");
+
+  // Play through Leg 1 purely with keyboard input and verify focus + non-repeating live updates on every prompt.
+  let legSteps = 0;
+  let reachedLegOutcome = false;
+  let allPromptsKeptFocus = true;
+  await typeAndEnter("2");
+  let prevScreen = route;
+  for (let step = 0; step < 30; step += 1) {
+    let cur = prevScreen;
+    for (let w = 0; w < 120; w += 1) {
+      cur = await screen();
+      if (cur && cur !== prevScreen) break;
+      await new Promise((r) => setTimeout(r, 50));
+    }
+    if (!cur || cur === prevScreen) break;
+    legSteps += 1;
+    if (await evaluate('document.activeElement.id') !== "cmdInput") allPromptsKeptFocus = false;
+    prevScreen = cur;
+    if (cur.includes("HUB") && cur.includes("[1]") && cur.includes("SHOP")) {
+      reachedLegOutcome = true;
+      break;
+    }
+    if (cur.includes("CLASS CODE:") || cur.includes("WHERE THE LEG WENT") || cur.includes("LEG 2")) {
+      reachedLegOutcome = true;
+      break;
+    }
+    if (cur.includes("(R)ESEND") || cur.includes("RESEND")) await typeAndEnter("R");
+    else if (cur.includes("(1-2)") || cur.includes("CHOICE (1-2)")) await typeAndEnter("1");
+    else if (cur.includes("CHOOSE ROUTE")) await typeAndEnter("2");
+    else await typeAndEnter("");
+  }
+  assert(legSteps >= 3 && reachedLegOutcome, `Keyboard-only playthrough completed Leg 1 (${legSteps} prompts)`);
+  assert(allPromptsKeptFocus, "Keyboard focus remained in the answer box across every Leg 1 prompt");
+
   const names = await evaluate('[...document.querySelectorAll("input,select,button")].filter((e) => !(e.getAttribute("aria-label") || e.textContent).trim()).length');
   assert(names === 0, "Every control has a name");
   // Only persistent storage should retain the student edit across reloads.

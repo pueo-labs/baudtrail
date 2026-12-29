@@ -27,6 +27,16 @@ Players who have not seen the code, on a 40-column screen. Ask the questions wit
 
 For a class, use the matched question forms in [learning-check.md](learning-check.md) and log class totals only.
 
+## Browser screen reader and keyboard only
+
+Test `build/baudtrail-play.html` opened from disk with a screen reader (NVDA, JAWS, VoiceOver or Orca) and no mouse. Record date, screen reader and version, browser, OS and release version.
+
+1. Tab to the skip link and activate it; confirm focus lands in the answer box and Tab / Shift+Tab moves cleanly across all toolbar controls without focus being stolen back during a prompt.
+2. Confirm the title screen announces the short acoustic-modem picture description once, and that advancing to the menu reads only the new menu lines in order.
+3. Play Leg 1 in Mode 1 or Mode 2 using keyboard only. Confirm the route map announces the US map picture description once before route selection, and that every prompt keeps focus in the answer box.
+4. Trigger `Alt+R` (or the Repeat control) mid-leg and confirm the current screen is re-read without advancing the game.
+5. Toggle Scanlines and Modem SFX from the keyboard and confirm pressed state changes are announced.
+
 ## Log
 
 | date | who or what | version | setup | result |
