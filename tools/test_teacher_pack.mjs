@@ -4,7 +4,7 @@
 // proving the pair filter rejects ties, repeated decisions, hidden-only diffs,
 // multi-clue diffs, non-monotonic paradoxes, and RNG-only flips.
 
-import { fork } from "node:child_process";
+import { fork, spawnSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -16,7 +16,10 @@ import {
   computeSourceId,
   parseChallengeId,
   parseTeacherPackMarkdown,
+  renderStudentHandout,
   replayBranchInApplesoft,
+  searchCandidates,
+  selectDiversePack,
   verifyPairInApplesoft
 } from "./teacher_pack.mjs";
 
@@ -126,6 +129,96 @@ function runNegativeControlUnitTests() {
   const badRng = { aBetter: 10, aDecisive: 25, aRate: 0.4, bBetter: 20, bDecisive: 25, bRate: 0.8, pass: false };
   const rngRes = classifyCandidatePair({ stateA: baseA, stateB: baseB, branchesA: brA, branchesB: brB, rngReport: badRng });
   assert(!rngRes.accepted && rngRes.reason === "rng_only_flip", "Negative control: RNG-only flip rejected");
+
+  // 9. Strict Challenge ID parser negative controls
+  const srcId = computeSourceId();
+  const badIds = [
+    ["malformed prefix", "NOTBT1-12345678-S1978-R2-M3-L2:1.R1.B1.E1.H2.S0"],
+    ["seed zero", `BT1-${srcId}-S0-R2-M3-L2:1.R1.B1.E1.H2.S0`],
+    ["out-of-order prefix legs", `BT1-${srcId}-S1978-R2-M3-L3:1.R1.B1.E2.H2.S3/3.R1.B1.E2.H2.S25`],
+    ["wrong prefix step count", `BT1-${srcId}-S1978-R2-M3-L3:1.R1.B1.E2.H2.S3`],
+    ["zero mixed with shop buy", `BT1-${srcId}-S1978-R2-M3-L2:1.R1.B1.E2.H2.S01`],
+    ["duplicate shop buy", `BT1-${srcId}-S1978-R2-M3-L2:1.R1.B1.E2.H2.S11`],
+    ["disallowed shop item 8", `BT1-${srcId}-S1978-R2-M3-L2:1.R1.B1.E2.H2.S8`]
+  ];
+  for (const [label, badId] of badIds) {
+    let threw = false;
+    try {
+      parseChallengeId(badId);
+    } catch {
+      threw = true;
+    }
+    assert(threw, `Negative control: parseChallengeId rejects ${label}`);
+  }
+}
+
+function runDeterminismAndCliTests(parsedDoc) {
+  // Exact determinism across repeated runs of searchCandidates + selectDiversePack
+  const run1 = searchCandidates([1978, 1984]);
+  const run2 = searchCandidates([1978, 1984]);
+  const pack1 = selectDiversePack(run1.candidates, 5).map((c) => `${c.clue}|${c.sd}|${c.rl}|${c.lg}|R${c.bestA}/R${c.bestB}|${c.signature}`);
+  const pack2 = selectDiversePack(run2.candidates, 5).map((c) => `${c.clue}|${c.sd}|${c.rl}|${c.lg}|R${c.bestA}/R${c.bestB}|${c.signature}`);
+  assert(
+    JSON.stringify(run1.rejections) === JSON.stringify(run2.rejections) &&
+      JSON.stringify(pack1) === JSON.stringify(pack2) &&
+      pack1.length > 0,
+    "Determinism check: repeated searchCandidates + selectDiversePack produce identical rejection counts and pairs"
+  );
+
+  // Handout spoiler guard: student handout omits clue, best routes, and counterfactuals
+  const lead = parsedDoc.pairs[0];
+  const studentHandout = renderStudentHandout(lead, { withKey: false });
+  assert(
+    studentHandout.includes(lead.idA) &&
+      studentHandout.includes(lead.idB) &&
+      !studentHandout.includes("TEACHER ANSWER KEY") &&
+      !studentHandout.includes("Best route switch") &&
+      !studentHandout.includes("Quarters (QT)") &&
+      !studentHandout.includes("Counterfactual"),
+    "Student handout includes both Challenge IDs and replay steps with zero answer/clue leakage"
+  );
+  const teacherHandout = renderStudentHandout(lead, { withKey: true });
+  assert(
+    teacherHandout.includes("TEACHER ANSWER KEY") && teacherHandout.includes("Quarters (QT)"),
+    "Teacher handout (--with-key) appends the verified answer key"
+  );
+
+  // CLI --verify-pair positive and planted negative controls on unmodified src/BAUDTRAIL.bas
+  const toolScript = path.join(REPO_ROOT, "tools", "teacher_pack.mjs");
+  const runVerify = (idA, idB) =>
+    spawnSync(process.execPath, [toolScript, "--verify-pair", idA, idB, "--json"], {
+      encoding: "utf8"
+    });
+
+  const pos = runVerify(lead.idA, lead.idB);
+  const posJson = JSON.parse(pos.stdout || "{}");
+  assert(
+    pos.status === 0 && posJson.accepted === true && posJson.clue === "qt" && posJson.bestA === 2 && posJson.bestB === 1,
+    "CLI --verify-pair positive control accepts Pair 1 on unmodified src/BAUDTRAIL.bas"
+  );
+
+  const wrongBuild = runVerify(lead.idA.replace(parsedDoc.sourceId, "deadbeef"), lead.idB);
+  const wrongBuildJson = JSON.parse(wrongBuild.stdout || "{}");
+  assert(
+    wrongBuild.status === 1 && wrongBuildJson.accepted === false && wrongBuildJson.reason === "source_id_mismatch",
+    "CLI --verify-pair negative control rejects mismatched source build ID"
+  );
+
+  const identicalIds = runVerify(lead.idA, lead.idA);
+  const identicalJson = JSON.parse(identicalIds.stdout || "{}");
+  assert(
+    identicalIds.status === 1 && identicalJson.accepted === false && identicalJson.reason === "hidden_state_diff",
+    "CLI --verify-pair negative control rejects identical Challenge IDs (zero visible diffs)"
+  );
+
+  // Mutating Pair 1 Group B shop from S25 -> S2 drops V.42 and changes QT simultaneously (multi-clue / hidden diff)
+  const corruptedB = lead.idB.replace(".S25", ".S2");
+  const corruptedRes = runVerify(lead.idA, corruptedB);
+  const corruptedJson = JSON.parse(corruptedRes.stdout || "{}");
+  assert(
+    corruptedRes.status === 1 && corruptedJson.accepted === false,
+    `CLI --verify-pair negative control rejects corrupted shop clue in live Applesoft (${corruptedJson.reason})`
+  );
 }
 
 async function verifySinglePair(entry, expectedSourceId) {
@@ -252,6 +345,9 @@ if (process.argv[2] === "--worker") {
     );
   }
   assert(allResults.some((r) => r.index === 1 && r.errors.length === 0), "Lead Pair #1 verified identical in Mode 1 (Lab Period) and Mode 3 (Fast Lab)");
+
+  // 4. Determinism, handout spoiler-guard, and live CLI --verify-pair checks
+  runDeterminismAndCliTests(parsedDoc);
 
   process.exit(failures > 0 ? 1 : 0);
 }

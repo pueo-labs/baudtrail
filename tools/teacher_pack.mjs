@@ -671,19 +671,37 @@ export function encodeChallengeId({ sourceId, sd, rl, pm, lg, steps }) {
 }
 
 export function parseChallengeId(id) {
-  const m = /^BT1-([0-9a-f]{8})-S(\d{1,4})-R([1-3])-M([1-3])-L([2-5]):(.+)$/.exec(id.trim());
+  const trimmed = String(id ?? "").trim();
+  const m = /^BT1-([0-9a-f]{8})-S(\d{1,4})-R([1-3])-M([1-3])-L([2-5]):(.+)$/.exec(trimmed);
   if (!m) throw new Error(`Invalid challenge ID: ${id}`);
-  const [, sourceId, sd, rl, pm, lg, rawSteps] = m;
-  const steps = rawSteps.split("/").map((chunk) => {
+  const [, sourceId, sdStr, rl, pm, lg, rawSteps] = m;
+  const sd = Number(sdStr);
+  if (sd < 1 || sd > 9999) {
+    throw new Error(`Seed out of range (1-9999) in ${id}`);
+  }
+  const steps = rawSteps.split("/").map((chunk, idx) => {
     const sm = /^(\d)\.R([1-3])\.B([12])\.E([12])\.H(1|2|3R)\.S([0-8]+)$/.exec(chunk);
     if (!sm) throw new Error(`Invalid step chunk "${chunk}" in ${id}`);
+    const stepLg = Number(sm[1]);
+    if (stepLg !== idx + 1) {
+      throw new Error(`Out-of-order prefix leg ${stepLg} (expected ${idx + 1}) in ${id}`);
+    }
+    const shopRaw = sm[6];
+    let shopBuys = [];
+    if (shopRaw !== "0") {
+      const digits = [...shopRaw].map(Number);
+      if (digits.some((d) => d < 1 || d > 7) || new Set(digits).size !== digits.length) {
+        throw new Error(`Invalid shop encoding "S${shopRaw}" in ${id}`);
+      }
+      shopBuys = digits;
+    }
     return {
-      lg: Number(sm[1]),
+      lg: stepLg,
       rc: Number(sm[2]),
       blockAction: sm[3],
       eventChoice: sm[4],
       hubAction: sm[5],
-      shopBuys: sm[6] === "0" ? [] : [...sm[6]].map(Number)
+      shopBuys
     };
   });
   if (steps.length !== Number(lg) - 1) {
@@ -691,7 +709,7 @@ export function parseChallengeId(id) {
   }
   return {
     sourceId,
-    sd: Number(sd),
+    sd,
     rl: Number(rl),
     pm: Number(pm),
     lg: Number(lg),
@@ -1602,9 +1620,14 @@ export function renderTeacherPackMarkdown(pack) {
     "## How to run a pair in class (10 to 15 minutes)",
     "",
     "1. Split the class into Group A and Group B on `baudtrail-play.html` or Apple IIe floppies.",
-    "2. Give each group its Challenge ID and step list below. Both reach the same route menu in under a minute on Mode `3` (Fast Lab) or Mode `1` (Lab Period, pressing Return on the lo-res map screen).",
+    "2. **In `baudtrail-play.html` (one-click offline replay):** Activate the `Challenge` button in the toolbar, paste the group's Challenge ID (`BT1-...`), and press Load (or open a local link with `#challenge=<Challenge ID>`). The player verifies the source build ID, replays unmodified `src/BAUDTRAIL.bas` up to the exact Leg route menu in under a second, and freezes at `CHOOSE ROUTE (1-3/?):`. On real Apple IIe floppies, follow the manual step list below on Mode `3` (Fast Lab) or Mode `1` (Lab Period, pressing Return on the lo-res map screen).",
     "3. Freeze before anyone presses `1`, `2`, or `3`. Have Group A and Group B read their top HUD lines aloud to spot the **single clue** that differs.",
     "4. Ask both groups to predict which route wins and why before committing, then play out the rest of the run (or compare against the verified counterfactual table below).",
+    "",
+    "**CLI teacher helpers:**",
+    "",
+    "- Print a spoiler-free student handout for any pair (no clue name, no best route, no counterfactual table): `node tools/teacher_pack.mjs --handout 1` (append `--with-key` for the teacher answer key).",
+    "- Verify any two Challenge IDs directly against unmodified `src/BAUDTRAIL.bas`: `node tools/teacher_pack.mjs --verify-pair <ChallengeA> <ChallengeB>`.",
     "",
     "## Continuation rule and verification protocol",
     "",
@@ -1752,46 +1775,152 @@ export function parseTeacherPackMarkdown(markdown) {
   return { sourceId, pairs };
 }
 
+// Renders a spoiler-free classroom handout for Group A and Group B (zero clue or answer
+// leakage unless withKey is explicitly true).
+export function renderStudentHandout(entry, { withKey = false } = {}) {
+  const parsedA = parseChallengeId(entry.idA);
+  const parsedB = parseChallengeId(entry.idB);
+  const lines = [
+    `=== BAUDTRAIL CLASSROOM ROUTE DILEMMA: PAIR #${entry.index} ===`,
+    `Seed: ${parsedA.sd} | Role: ${ROLE_NAMES[parsedA.rl]} | Target Junction: Leg ${parsedA.lg}/5`,
+    "",
+    "Instructions:",
+    "1. Open baudtrail-play.html (offline) and activate the Challenge button.",
+    "2. Paste your group's Challenge ID below and press Load (or use #challenge=<ID>).",
+    "   On an Apple IIe floppy, enter the manual steps instead.",
+    "3. STOP at CHOOSE ROUTE (1-3/?): before pressing 1, 2, or 3.",
+    "4. Compare your top HUD lines with the other group to find the ONE clue that differs.",
+    "5. Predict which route is best for your group and explain why BEFORE pressing 1, 2, or 3.",
+    "",
+    "--- GROUP A ---",
+    `Challenge ID: ${entry.idA}`,
+    "Manual Apple IIe steps:",
+    ...formatReplaySteps(parsedA).map((s) => `  - ${s}`),
+    "",
+    "--- GROUP B ---",
+    `Challenge ID: ${entry.idB}`,
+    "Manual Apple IIe steps:",
+    ...formatReplaySteps(parsedB).map((s) => `  - ${s}`),
+    ""
+  ];
+  if (withKey) {
+    lines.push(
+      "--- TEACHER ANSWER KEY (DO NOT HAND TO STUDENTS BEFORE PREDICTION) ---",
+      `Decisive clue: ${entry.clue} (${CLUE_LABELS[entry.clue] || entry.clue})`,
+      `Best route switch: Group A -> [${entry.bestA}] | Group B -> [${entry.bestB}]`,
+      `Verified identical PRNG state: SN=${entry.sn} (pre-forecast ${entry.snBeforeWf})`,
+      ""
+    );
+  }
+  return lines.join("\n");
+}
+
 // CLI entrypoint
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const write = process.argv.includes("--write");
-  const asJson = process.argv.includes("--json");
-  const pack = await buildTeacherPack();
-  if (write) {
-    const outPath = path.join(REPO_ROOT, "docs", "teacher-pack.md");
-    fs.writeFileSync(outPath, renderTeacherPackMarkdown(pack), "utf8");
-    console.log(`[OK]   Wrote ${path.relative(REPO_ROOT, outPath)} (${pack.pairs.length} verified pairs)`);
-  }
-  if (asJson) {
-    console.log(JSON.stringify({
-      sourceId: pack.sourceId,
-      seedCount: pack.seedCount,
-      rejections: pack.rejections,
-      timings: pack.timings,
-      pairs: pack.pairs.map((p) => ({
-        index: p.index,
-        clue: p.clue,
-        idA: p.idA,
-        idB: p.idB,
-        bestA: p.bestA,
-        bestB: p.bestB,
-        rngReport: p.rngReport
-      }))
-    }, null, 2));
+  const args = process.argv.slice(2);
+  const asJson = args.includes("--json");
+  const verifyIdx = args.indexOf("--verify-pair");
+  const handoutIdx = args.indexOf("--handout");
+
+  if (verifyIdx !== -1) {
+    const idA = args[verifyIdx + 1];
+    const idB = args[verifyIdx + 2];
+    if (!idA || !idB) {
+      console.error("Usage: node tools/teacher_pack.mjs --verify-pair <ChallengeA> <ChallengeB> [--json]");
+      process.exit(1);
+    }
+    const expectedSourceId = computeSourceId();
+    try {
+      const parsedA = parseChallengeId(idA);
+      const parsedB = parseChallengeId(idB);
+      if (parsedA.sourceId !== expectedSourceId || parsedB.sourceId !== expectedSourceId) {
+        const msg = `Source build ID mismatch: A=${parsedA.sourceId} B=${parsedB.sourceId} expected=${expectedSourceId}`;
+        if (asJson) console.log(JSON.stringify({ accepted: false, reason: "source_id_mismatch", detail: msg }, null, 2));
+        else console.error(`[FAIL] ${msg}`);
+        process.exit(1);
+      }
+      const res = await verifyPairInApplesoft(parsedA, parsedB, { rngPanelSize: RNG_PANEL_SIZE });
+      const summary = {
+        accepted: res.verdict.accepted,
+        reason: res.verdict.reason || null,
+        detail: res.verdict.detail || null,
+        clue: res.verdict.clue || null,
+        bestA: res.verdict.bestA || null,
+        bestB: res.verdict.bestB || null,
+        sn: res.stateA.sn,
+        snBeforeWf: res.stateA.snBeforeWf,
+        rngReport: res.rngReport
+      };
+      if (asJson) {
+        console.log(JSON.stringify(summary, null, 2));
+      } else if (summary.accepted) {
+        console.log(
+          `[OK]   Verified single-clue pair [${summary.clue}]: Group A -> [${summary.bestA}] vs Group B -> [${summary.bestB}] ` +
+            `(SN=${summary.sn}, RNG A:${res.rngReport.aBetter}/${res.rngReport.aDecisive} B:${res.rngReport.bBetter}/${res.rngReport.bDecisive})`
+        );
+      } else {
+        console.error(`[FAIL] Rejected (${summary.reason}): ${summary.detail}`);
+      }
+      process.exit(summary.accepted ? 0 : 1);
+    } catch (err) {
+      const msg = err?.message || String(err);
+      if (asJson) console.log(JSON.stringify({ accepted: false, reason: "invalid_challenge_id", detail: msg }, null, 2));
+      else console.error(`[FAIL] ${msg}`);
+      process.exit(1);
+    }
+  } else if (handoutIdx !== -1) {
+    const target = args[handoutIdx + 1];
+    const withKey = args.includes("--with-key");
+    const docPath = path.join(REPO_ROOT, "docs", "teacher-pack.md");
+    const { pairs } = parseTeacherPackMarkdown(fs.readFileSync(docPath, "utf8"));
+    const selected =
+      target === "all"
+        ? pairs
+        : pairs.filter((p) => p.index === Number(target));
+    if (selected.length === 0) {
+      console.error(`Unknown pair "${target}". Pass 1-${pairs.length} or "all".`);
+      process.exit(1);
+    }
+    console.log(selected.map((p) => renderStudentHandout(p, { withKey })).join("\n"));
   } else {
-    console.log(`Source build ID: ${pack.sourceId}`);
-    console.log(`Evaluated ${pack.rejections.totalPairsEvaluated} candidate pairs across ${pack.seedCount} seeds x 3 roles:`);
-    console.log(JSON.stringify(pack.rejections, null, 2));
-    console.log(
-      `Verified ${pack.pairs.length} pairs in ${(pack.timings.totalMs / 1000).toFixed(2)}s ` +
-        `(search ${(pack.timings.searchMs / 1000).toFixed(2)}s + Applesoft verify ${(pack.timings.verifyMs / 1000).toFixed(2)}s)`
-    );
-    for (const p of pack.pairs) {
+    const write = args.includes("--write");
+    const pack = await buildTeacherPack();
+    if (write) {
+      const outPath = path.join(REPO_ROOT, "docs", "teacher-pack.md");
+      fs.writeFileSync(outPath, renderTeacherPackMarkdown(pack), "utf8");
+      console.log(`[OK]   Wrote ${path.relative(REPO_ROOT, outPath)} (${pack.pairs.length} verified pairs)`);
+    }
+    if (asJson) {
+      console.log(JSON.stringify({
+        sourceId: pack.sourceId,
+        seedCount: pack.seedCount,
+        rejections: pack.rejections,
+        timings: pack.timings,
+        pairs: pack.pairs.map((p) => ({
+          index: p.index,
+          clue: p.clue,
+          idA: p.idA,
+          idB: p.idB,
+          bestA: p.bestA,
+          bestB: p.bestB,
+          rngReport: p.rngReport
+        }))
+      }, null, 2));
+    } else {
+      console.log(`Source build ID: ${pack.sourceId}`);
+      console.log(`Evaluated ${pack.rejections.totalPairsEvaluated} candidate pairs across ${pack.seedCount} seeds x 3 roles:`);
+      console.log(JSON.stringify(pack.rejections, null, 2));
       console.log(
-        `  #${p.index} [${p.clue}] S${p.stateA.sd} R${p.stateA.rl} L${p.stateA.lg} WF${p.stateA.wf}: ` +
-          `${p.stateA[p.clue]} vs ${p.stateB[p.clue]} -> R${p.bestA} vs R${p.bestB} ` +
-          `(RNG A:${p.rngReport.aBetter}/${p.rngReport.aDecisive} B:${p.rngReport.bBetter}/${p.rngReport.bDecisive})`
+        `Verified ${pack.pairs.length} pairs in ${(pack.timings.totalMs / 1000).toFixed(2)}s ` +
+          `(search ${(pack.timings.searchMs / 1000).toFixed(2)}s + Applesoft verify ${(pack.timings.verifyMs / 1000).toFixed(2)}s)`
       );
+      for (const p of pack.pairs) {
+        console.log(
+          `  #${p.index} [${p.clue}] S${p.stateA.sd} R${p.stateA.rl} L${p.stateA.lg} WF${p.stateA.wf}: ` +
+            `${p.stateA[p.clue]} vs ${p.stateB[p.clue]} -> R${p.bestA} vs R${p.bestB} ` +
+            `(RNG A:${p.rngReport.aBetter}/${p.rngReport.aDecisive} B:${p.rngReport.bBetter}/${p.rngReport.bDecisive})`
+        );
+      }
     }
   }
 }
