@@ -9,9 +9,14 @@ No Applesoft source, DOS 3.3 data file, lab card, scoring rule, or floppy disk i
 ## How to run a pair in class (10 to 15 minutes)
 
 1. Split the class into Group A and Group B on `baudtrail-play.html` or Apple IIe floppies.
-2. Give each group its Challenge ID and step list below. Both reach the same route menu in under a minute on Mode `3` (Fast Lab) or Mode `1` (Lab Period, pressing Return on the lo-res map screen).
+2. **In `baudtrail-play.html` (one-click offline replay):** Activate the `Challenge` button in the toolbar, paste the group's Challenge ID (`BT1-...`), and press Load (or open a local link with `#challenge=<Challenge ID>`). The player verifies the source build ID, replays unmodified `src/BAUDTRAIL.bas` up to the exact Leg route menu in under a second, and freezes at `CHOOSE ROUTE (1-3/?):`. On real Apple IIe floppies, follow the manual step list below on Mode `3` (Fast Lab) or Mode `1` (Lab Period, pressing Return on the lo-res map screen).
 3. Freeze before anyone presses `1`, `2`, or `3`. Have Group A and Group B read their top HUD lines aloud to spot the **single clue** that differs.
 4. Ask both groups to predict which route wins and why before committing, then play out the rest of the run (or compare against the verified counterfactual table below).
+
+**CLI teacher helpers:**
+
+- Print a spoiler-free student handout for any pair (no clue name, no best route, no counterfactual table): `node tools/teacher_pack.mjs --handout 1` (append `--with-key` for the teacher answer key).
+- Verify any two Challenge IDs directly against unmodified `src/BAUDTRAIL.bas`: `node tools/teacher_pack.mjs --verify-pair <ChallengeA> <ChallengeB>`.
 
 ## Continuation rule and verification protocol
 

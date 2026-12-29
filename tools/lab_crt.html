@@ -136,6 +136,29 @@
     flex-wrap: wrap;
     gap: 6px;
   }
+  .challenge-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+    margin-bottom: 10px;
+    padding: 8px;
+    background: var(--screen-bg);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+  }
+  .challenge-bar[hidden] { display: none; }
+  #challengeInput {
+    flex: 1;
+    min-width: 240px;
+    background: var(--panel);
+    color: var(--fg);
+    border: 1px solid var(--border);
+    padding: 5px 8px;
+    font-family: inherit;
+    font-size: 12px;
+  }
+  #challengeInput:focus { border-color: var(--fg); }
 </style>
 </head>
 <body class="theme-green">
@@ -164,8 +187,15 @@
         <button id="voiceBtn" type="button">Retro Voice: ECHO-II</button>
         <button id="repeatBtn" type="button" aria-label="Repeat current screen">Repeat</button>
         <button id="resetBtn" type="button">Reboot</button>
+        <button id="challengeBtn" type="button" aria-expanded="false" aria-controls="challengeBar">Challenge</button>
       </div>
     </header>
+
+    <form id="challengeBar" class="challenge-bar" autocomplete="off" hidden>
+      <input id="challengeInput" type="text" aria-label="Challenge ID" autocomplete="off" spellcheck="false" placeholder="Paste Challenge ID (BT1-...)">
+      <button id="loadChallengeBtn" type="submit">Load</button>
+      <button id="cancelChallengeBtn" type="button">Cancel</button>
+    </form>
 
     <main id="gameMain" aria-label="Game terminal">
       <div class="crt-wrap">
@@ -500,7 +530,12 @@
       const tw = tty.textWindow;
       if (c === "\r") {
         spoken += "\n";
-        handleAudioCue(lineBuf.trim());
+        if (activeChallenge) {
+          activeChallenge.log += lineBuf + "\n";
+          if (activeChallenge.log.length > 16000) activeChallenge.log = activeChallenge.log.slice(-8000);
+        } else {
+          handleAudioCue(lineBuf.trim());
+        }
         lineBuf = "";
         cx = tw.left; cy += 1;
         const bottom = Math.min(24, tw.top + tw.height);
@@ -525,6 +560,7 @@
     getKeyboardRegister() { return 0; }, clearKeyboardStrobe() { return 0; },
     readLine(cb, prompt) {
       if (prompt) tty.writeString(prompt);
+      if (activeChallenge && handleChallengePrompt(prompt || "", cb)) return;
       announce(prompt);
       pendingReadLine = cb;
     },
@@ -539,6 +575,201 @@
   let lastAnnounced = "";
   let repeatTimer = null;
   let focusInputOnNextPrompt = true;
+  let activeChallenge = null;
+  let cachedSourceId = null;
+
+  const SOURCE_ID_FILES = [
+    "BAUDTRAIL.bas", "CARDS.TXT", "EVENTS.TXT", "NODES.TXT",
+    "PAGES.TXT", "SECRETS.TXT", "STORY.TXT"
+  ];
+  const CHALLENGE_ROLES = { 1: "Wirehead", 2: "Editor", 3: "Night Owl" };
+
+  // Pure-JS SHA-256 (works on file:// where SubtleCrypto may be unavailable).
+  function sha256Hex(str) {
+    const bytes = new TextEncoder().encode(str);
+    const bitLen = bytes.length * 8;
+    const paddedLen = (((bytes.length + 9 + 63) >> 6) << 6);
+    const buf = new Uint8Array(paddedLen);
+    buf.set(bytes);
+    buf[bytes.length] = 0x80;
+    const view = new DataView(buf.buffer);
+    view.setUint32(paddedLen - 8, Math.floor(bitLen / 0x100000000), false);
+    view.setUint32(paddedLen - 4, bitLen >>> 0, false);
+    const K = [
+      0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
+      0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
+      0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
+      0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
+      0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
+      0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
+      0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
+      0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2
+    ];
+    let h0 = 0x6a09e667, h1 = 0xbb67ae85, h2 = 0x3c6ef372, h3 = 0xa54ff53a;
+    let h4 = 0x510e527f, h5 = 0x9b05688c, h6 = 0x1f83d9ab, h7 = 0x5be0cd19;
+    const w = new Uint32Array(64);
+    for (let off = 0; off < paddedLen; off += 64) {
+      for (let i = 0; i < 16; i += 1) w[i] = view.getUint32(off + i * 4, false);
+      for (let i = 16; i < 64; i += 1) {
+        const s0 = ((w[i - 15] >>> 7) | (w[i - 15] << 25)) ^ ((w[i - 15] >>> 18) | (w[i - 15] << 14)) ^ (w[i - 15] >>> 3);
+        const s1 = ((w[i - 2] >>> 17) | (w[i - 2] << 15)) ^ ((w[i - 2] >>> 19) | (w[i - 2] << 13)) ^ (w[i - 2] >>> 10);
+        w[i] = (w[i - 16] + s0 + w[i - 7] + s1) >>> 0;
+      }
+      let a = h0, b = h1, c = h2, d = h3, e = h4, f = h5, g = h6, h = h7;
+      for (let i = 0; i < 64; i += 1) {
+        const S1 = ((e >>> 6) | (e << 26)) ^ ((e >>> 11) | (e << 21)) ^ ((e >>> 25) | (e << 7));
+        const ch = (e & f) ^ (~e & g);
+        const t1 = (h + S1 + ch + K[i] + w[i]) >>> 0;
+        const S0 = ((a >>> 2) | (a << 30)) ^ ((a >>> 13) | (a << 19)) ^ ((a >>> 22) | (a << 10));
+        const maj = (a & b) ^ (a & c) ^ (b & c);
+        const t2 = (S0 + maj) >>> 0;
+        h = g; g = f; f = e; e = (d + t1) >>> 0;
+        d = c; c = b; b = a; a = (t1 + t2) >>> 0;
+      }
+      h0 = (h0 + a) >>> 0; h1 = (h1 + b) >>> 0; h2 = (h2 + c) >>> 0; h3 = (h3 + d) >>> 0;
+      h4 = (h4 + e) >>> 0; h5 = (h5 + f) >>> 0; h6 = (h6 + g) >>> 0; h7 = (h7 + h) >>> 0;
+    }
+    return [h0, h1, h2, h3, h4, h5, h6, h7].map((v) => v.toString(16).padStart(8, "0")).join("");
+  }
+
+  async function computeSourceBuildId() {
+    if (cachedSourceId) return cachedSourceId;
+    let combined = "";
+    for (const name of SOURCE_ID_FILES) {
+      const content = (await sourceText(name)).replace(/\r\n/g, "\n");
+      combined += name + "\n" + content + "\n";
+    }
+    cachedSourceId = sha256Hex(combined).slice(0, 8);
+    return cachedSourceId;
+  }
+
+  function parseChallengeId(raw) {
+    const id = String(raw || "").trim();
+    const m = /^BT1-([0-9a-f]{8})-S(\d{1,4})-R([1-3])-M([1-3])-L([2-5]):(.+)$/.exec(id);
+    if (!m) throw new Error("expected format BT1-<buildId>-S<seed>-R<1-3>-M<1-3>-L<2-5>:<steps>");
+    const [, sourceId, sdStr, rlStr, pmStr, lgStr, rawSteps] = m;
+    const sd = Number(sdStr);
+    if (sd < 1 || sd > 9999) throw new Error("seed must be between 1 and 9999");
+    const lg = Number(lgStr);
+    const steps = rawSteps.split("/").map((chunk, idx) => {
+      const sm = /^(\d)\.R([1-3])\.B([12])\.E([12])\.H(1|2|3R)\.S([0-8]+)$/.exec(chunk);
+      if (!sm) throw new Error("invalid step " + chunk);
+      const stepLg = Number(sm[1]);
+      if (stepLg !== idx + 1) throw new Error("expected leg " + (idx + 1) + " step, got " + stepLg);
+      const shopRaw = sm[6];
+      let shopBuys = [];
+      if (shopRaw !== "0") {
+        const digits = [...shopRaw].map(Number);
+        if (digits.some((d) => d < 1 || d > 7) || new Set(digits).size !== digits.length) {
+          throw new Error("invalid shop items S" + shopRaw);
+        }
+        shopBuys = digits;
+      }
+      return { lg: stepLg, rc: Number(sm[2]), blockAction: sm[3], eventChoice: sm[4], hubAction: sm[5], shopBuys };
+    });
+    if (steps.length !== lg - 1) throw new Error("expected " + (lg - 1) + " prefix legs, got " + steps.length);
+    return { sourceId, sd, rl: Number(rlStr), pm: Number(pmStr), lg, steps };
+  }
+
+  function handleChallengePrompt(prompt, cb) {
+    const ch = activeChallenge;
+    if (!ch) return false;
+    const out = ch.log + lineBuf;
+    if (out.includes("CARRIER LOST") || ch.prompts > 200) {
+      activeChallenge = null;
+      document.getElementById("status").textContent = "Challenge error: replay failed before reaching Leg " + ch.parsed.lg + ".";
+      return false;
+    }
+    ch.prompts += 1;
+    let ans = "";
+    if (prompt.includes("SELECT (1-7")) {
+      ch.menus += 1;
+      if (ch.menus > 1) {
+        activeChallenge = null;
+        document.getElementById("status").textContent = "Challenge error: returned to main menu before Leg " + ch.parsed.lg + ".";
+        return false;
+      }
+      ans = "1";
+    } else if (prompt.includes("SEED:")) {
+      ans = String(ch.parsed.sd);
+    } else if (prompt.includes("ROLE")) {
+      ans = String(ch.parsed.rl);
+    } else if (prompt.includes("MODE")) {
+      ans = String(ch.parsed.pm);
+    } else if (prompt.includes("CHOOSE ROUTE")) {
+      const legs = [...out.matchAll(/LEG (\d)\/5 /g)];
+      const curLeg = legs.length ? Number(legs[legs.length - 1][1]) : 0;
+      if (curLeg === ch.parsed.lg) {
+        const parsed = ch.parsed;
+        activeChallenge = null;
+        focusInputOnNextPrompt = true;
+        document.getElementById("status").textContent =
+          "Challenge ready: Leg " + parsed.lg + "/5 (Seed " + parsed.sd + ", " + CHALLENGE_ROLES[parsed.rl] + "). Choose route 1, 2, or 3." + storageNotice;
+        return false;
+      }
+      const step = ch.parsed.steps[curLeg - 1];
+      if (!step) {
+        activeChallenge = null;
+        document.getElementById("status").textContent = "Challenge error: unexpected leg " + curLeg + ".";
+        return false;
+      }
+      ch.curLeg = curLeg;
+      ch.shopQueue = [...step.shopBuys, 0];
+      ans = String(step.rc);
+    } else if (prompt.includes("DECISION (1/2)")) {
+      ans = ch.parsed.steps[ch.curLeg - 1].eventChoice;
+    } else if (prompt.includes("ACTION (1/2)")) {
+      ans = out.slice(-240).includes("HOLD ON (") ? "1" : ch.parsed.steps[ch.curLeg - 1].blockAction;
+    } else if (prompt.includes("HUB ACTION")) {
+      const ha = ch.parsed.steps[ch.curLeg - 1].hubAction;
+      ans = ha === "3R" ? "3" : ha;
+    } else if (prompt.includes("BLOCK ACTION")) {
+      ans = "R";
+    } else if (prompt.includes("BUY ITEM")) {
+      ans = String(ch.shopQueue.length ? ch.shopQueue.shift() : 0);
+    } else if (prompt.includes("(C/S)")) {
+      ans = "C";
+    }
+    tty.writeString(ans + "\r");
+    spoken = "";
+    setTimeout(() => cb(ans), 0);
+    return true;
+  }
+
+  async function loadChallenge(rawId) {
+    let parsed;
+    try {
+      parsed = parseChallengeId(rawId);
+    } catch (err) {
+      document.getElementById("status").textContent = "Challenge error: " + (err?.message || err);
+      return false;
+    }
+    let expectedId;
+    try {
+      expectedId = await computeSourceBuildId();
+    } catch (err) {
+      document.getElementById("status").textContent = "Challenge error: could not verify source build ID.";
+      return false;
+    }
+    if (parsed.sourceId !== expectedId) {
+      document.getElementById("status").textContent =
+        "Challenge error: build ID mismatch (expected " + expectedId + ", got " + parsed.sourceId + ").";
+      return false;
+    }
+    closeChallengeBar(false);
+    document.getElementById("progSel").value = "BAUDTRAIL.bas";
+    activeChallenge = { parsed, menus: 0, curLeg: 0, shopQueue: [], prompts: 0, log: "" };
+    bootProgram("BAUDTRAIL.bas", true);
+    return true;
+  }
+
+  function closeChallengeBar(refocusBtn) {
+    const bar = document.getElementById("challengeBar");
+    const btn = document.getElementById("challengeBtn");
+    bar.hidden = true;
+    btn.setAttribute("aria-expanded", "false");
+    if (refocusBtn) btn.focus();
+  }
 
   function setScreenAnnouncement(text) {
     const el = document.getElementById("screenText");
@@ -645,8 +876,10 @@
 
   let runToken = 0;
   let drawing = false;
-  function bootProgram(progName) {
+  function bootProgram(progName, keepChallenge = false) {
+    if (!keepChallenge) activeChallenge = null;
     startProgram(progName).catch((err) => {
+      activeChallenge = null;
       document.getElementById("status").textContent = "Could not start " + progName + ": " + (err?.message || err);
     });
   }
@@ -655,7 +888,9 @@
     runToken += 1;
     const myToken = runToken;
     pendingReadLine = null; pendingReadChar = null;
-    document.getElementById("status").textContent = "Loading " + progName + "...";
+    document.getElementById("status").textContent = activeChallenge
+      ? "Replaying Challenge ID to Leg " + activeChallenge.parsed.lg + "/5..."
+      : "Loading " + progName + "...";
     prepareStorage();
     await preloadDataFiles();
     const src = await sourceText(progName);
@@ -666,18 +901,21 @@
     tty.textWindow = { left: 0, width: 40, top: 0, height: 24 };
     cx = 0; cy = 0; lineBuf = ""; spoken = ""; typedKeys = []; lastAnnounced = "";
     focusInputOnNextPrompt = true;
-    SFX.diskClick();
+    if (!activeChallenge) SFX.diskClick();
     runningProgram = basic.compile(src);
     runningProgram.init({ tty, hires, hires2: hires, lores, display, paddle: () => 0 });
-    document.getElementById("status").textContent = "Running " + progName + " (100% Applesoft)" + storageNotice;
+    if (!activeChallenge) {
+      document.getElementById("status").textContent = "Running " + progName + " (100% Applesoft)" + storageNotice;
+    }
 
     function driver() {
       if (myToken !== runToken) return;
       let st = basic.STATE_RUNNING;
-      let n = progName === "BAUDTRAIL.bas" ? 120 : 3000; // the game is paced, the tools are not
+      let n = activeChallenge || progName !== "BAUDTRAIL.bas" ? 3000 : 120; // fast-forward challenge replay; normal game stays paced
       while (st === basic.STATE_RUNNING && n > 0) {
         try { st = runningProgram.step(driver); }
         catch (err) {
+          activeChallenge = null;
           announce();
           document.getElementById("status").textContent = "Error: " + (err.message || err);
           renderCRT();
@@ -686,8 +924,12 @@
         n -= 1;
       }
       if (!drawing) { drawing = true; requestAnimationFrame(() => { drawing = false; renderCRT(); }); }
-      if (st === basic.STATE_RUNNING) setTimeout(driver, 4);
-      else if (st === basic.STATE_STOPPED) { announce(); document.getElementById("status").textContent = "Program ended. Activate Reboot to restart."; }
+      if (st === basic.STATE_RUNNING) setTimeout(driver, activeChallenge ? 0 : 4);
+      else if (st === basic.STATE_STOPPED) {
+        activeChallenge = null;
+        announce();
+        document.getElementById("status").textContent = "Program ended. Activate Reboot to restart.";
+      }
     }
     setTimeout(driver, 0);
   }
@@ -750,8 +992,36 @@
   });
   document.getElementById("progSel").addEventListener("change", (e) => bootProgram(e.target.value));
   document.getElementById("resetBtn").addEventListener("click", () => bootProgram(document.getElementById("progSel").value));
+  document.getElementById("challengeBtn").addEventListener("click", () => {
+    const bar = document.getElementById("challengeBar");
+    const btn = document.getElementById("challengeBtn");
+    const opening = bar.hidden;
+    bar.hidden = !opening;
+    btn.setAttribute("aria-expanded", String(opening));
+    if (opening) document.getElementById("challengeInput").focus();
+  });
+  document.getElementById("cancelChallengeBtn").addEventListener("click", () => closeChallengeBar(true));
+  document.getElementById("challengeBar").addEventListener("submit", (e) => {
+    e.preventDefault();
+    loadChallenge(document.getElementById("challengeInput").value);
+  });
 
-  bootProgram("BAUDTRAIL.bas");
+  function challengeFromHash() {
+    const m = /^#challenge=(.+)$/.exec(window.location.hash || "");
+    if (!m) return null;
+    try { return decodeURIComponent(m[1]); } catch { return m[1]; }
+  }
+  window.addEventListener("hashchange", () => {
+    const id = challengeFromHash();
+    if (id) loadChallenge(id);
+  });
+
+  const initialChallenge = challengeFromHash();
+  if (initialChallenge) {
+    loadChallenge(initialChallenge).then((ok) => { if (!ok) bootProgram("BAUDTRAIL.bas"); });
+  } else {
+    bootProgram("BAUDTRAIL.bas");
+  }
 })();
 </script>
 </body>

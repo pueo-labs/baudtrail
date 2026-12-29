@@ -7,6 +7,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { parseTeacherPackMarkdown } from "./teacher_pack.mjs";
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const page = pathToFileURL(path.join(REPO_ROOT, "build", "baudtrail-play.html")).href;
@@ -212,6 +213,37 @@ try {
     assert(true, "The logbook survives closing and reopening the page");
     assert(await evaluate('localStorage.getItem("vfs/EVENTS.TXT").includes("MY%20OWN") && !localStorage.getItem("vfs/EVENTS.ORG").includes("MY%20OWN")'), "Student events survive a reload, with the original kept beside them");
   }
+
+  // Offline Challenge ID replay in the browser player (Issue #31): keyboard open, fail-closed checks, Group A & Group B parity.
+  const leadPair = parseTeacherPackMarkdown(fs.readFileSync(path.join(REPO_ROOT, "docs", "teacher-pack.md"), "utf8")).pairs[0];
+  await evaluate('document.getElementById("challengeBtn").focus()');
+  await pressKey("Enter", "Enter", 13, 0, "\r");
+  assert(
+    await evaluate('!document.getElementById("challengeBar").hidden && document.getElementById("challengeBtn").getAttribute("aria-expanded") === "true" && document.activeElement.id === "challengeInput"'),
+    "Challenge button opens the Challenge ID bar via keyboard and focuses the input"
+  );
+  // Planted negative controls: malformed ID and mismatched build ID fail closed.
+  await evaluate('(() => { document.getElementById("challengeInput").value = "BT1-bad"; document.getElementById("challengeBar").requestSubmit(); })()');
+  assert((await evaluate('document.getElementById("status").textContent')).includes("Challenge error:"), "Malformed Challenge ID fails closed in browser player");
+  const badBuildId = leadPair.idA.replace(/^BT1-[0-9a-f]{8}/, "BT1-deadbeef");
+  await evaluate(`(() => { document.getElementById("challengeInput").value = ${JSON.stringify(badBuildId)}; document.getElementById("challengeBar").requestSubmit(); })()`);
+  await new Promise((r) => setTimeout(r, 150));
+  assert((await evaluate('document.getElementById("status").textContent')).includes("build ID mismatch"), "Mismatched build ID fails closed in browser player");
+
+  // Positive control A: replay Pair 1 Group A to exact Leg 3 junction.
+  await evaluate(`(() => { document.getElementById("challengeInput").value = ${JSON.stringify(leadPair.idA)}; document.getElementById("challengeBar").requestSubmit(); })()`);
+  const chA = await until("QT:6 MN:13 PT:6 COPY:100% SD:1978");
+  assert(chA.includes("LEG 3/5") && chA.includes("[!LOW]") && chA.includes("CHOOSE ROUTE"), "Challenge ID replays Pair 1 Group A to exact Leg 3 route prompt with QT:6 and [!LOW]");
+  assert((await evaluate('document.getElementById("status").textContent')).includes("Challenge ready: Leg 3/5"), "Browser status confirms Challenge A is ready at Leg 3/5");
+  assert(await evaluate('document.activeElement.id') === "cmdInput", "Focus returns to answer box after Challenge A reaches the junction");
+
+  // Positive control B: replay Pair 1 Group B via #challenge=<ID> URL hash.
+  await evaluate(`window.location.hash = "challenge=" + encodeURIComponent(${JSON.stringify(leadPair.idB)})`);
+  const chB = await until("QT:12 MN:13 PT:6 COPY:100% SD:1978");
+  assert(chB.includes("LEG 3/5") && !chB.includes("[!LOW]") && chB.includes("CHOOSE ROUTE"), "URL #challenge hash replays Pair 1 Group B to exact Leg 3 route prompt with QT:12 and no [!LOW]");
+  assert(await evaluate('document.activeElement.id') === "cmdInput", "Focus returns to answer box after Challenge B reaches the junction");
+  await evaluate('window.location.hash = ""');
+
   // DILEMMA reads the keyboard with GET, one key at a time.
   await evaluate('(() => { const s = document.getElementById("progSel"); s.value = "DILEMMA.bas"; s.dispatchEvent(new Event("change")); })()');
   await until("SELECT (1-3/Q)"); await answer("2"); await until("WHICH LEG"); await answer("1");
