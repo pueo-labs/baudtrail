@@ -8,19 +8,29 @@
 // 3. Verifies negative controls: dropped runs, unseen recall claims, personal data,
 //    single-parity / thin-pilot gating, 40-minute budget overflow, and #10 transfer check.
 
+import { spawnSync } from "node:child_process";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { historyRows, unsupported } from "./card_history.mjs";
 import {
+  ERA_RECALL_ITEMS,
   MIN_MATCHED_PARITY_PAIRS,
   PERIOD_BUDGET_MINUTES,
   aggregateRunsToClassGroup,
   assignedArmForEra,
   assignedErasForParity,
+  createClassGroupTemplate,
   evaluateClassComparison,
+  formatEvaluationReport,
+  formatPlaytestRow,
+  loadClassGroupsFromFiles,
   parityForSeed,
+  renderTallySheet,
   replayParityFixture
 } from "./class_comparison.mjs";
+import { computeSourceId } from "./teacher_pack.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(__dirname, "..");
@@ -242,11 +252,29 @@ assertThrows(
   "Negative control: shownCount exceeding reachedCount is rejected"
 );
 
-// 4. Privacy guard negative controls (no names, initials, student IDs, or per-student rows).
+const impossibleOfferGroup = structuredClone(baseEvenGroup);
+impossibleOfferGroup.eraAggregates[3].offeredCount = 2; // Exceeds reachedCount (1).
+assertThrows(
+  () => evaluateClassComparison([impossibleOfferGroup]),
+  /exposure_violation/,
+  "Negative control: offeredCount exceeding reachedCount is rejected"
+);
+
+const era5OfferGroup = structuredClone(baseEvenGroup);
+era5OfferGroup.eraAggregates[4].offeredCount = 1; // Era 5 has no shop in BAUDTRAIL.bas.
+assertThrows(
+  () => evaluateClassComparison([era5OfferGroup]),
+  /exposure_violation/,
+  "Negative control: offeredCount > 0 in Era 5 (no shop) is rejected"
+);
+
+// 4. Privacy guard negative controls (no names, initials, student IDs, emails, or per-student rows).
 for (const [badKey, badVal] of [
   ["studentName", "Alex"],
+  ["firstName", "Jordan"],
   ["initials", "A.B."],
   ["studentId", "S-104"],
+  ["gradebook", { a: 1 }],
   ["individualScores", [{ score: 10 }]],
   ["roster", ["student-1"]]
 ]) {
@@ -258,6 +286,14 @@ for (const [badKey, badVal] of [
     `Privacy guard rejects disallowed key "${badKey}"`
   );
 }
+
+const emailLeaky = structuredClone(baseEvenGroup);
+emailLeaky.classGroupId = "period-1-alex@school.edu";
+assertThrows(
+  () => evaluateClassComparison([emailLeaky]),
+  /privacy_violation/,
+  "Privacy guard rejects email-like string values"
+);
 
 // 5. Clustering and thin-pilot gating on non-synthetic class-period groups.
 const realEven1 = makeRealClassGroup({ classGroupId: "period-1-even", seed: 1978 });
@@ -314,7 +350,202 @@ assert(
   "Unbalanced Form A/B ordering in #10 transfer check is flagged"
 );
 
-// 7. Boundary check: offline tooling only, zero network APIs in class_comparison.mjs.
+// 7. Sourced 5-era recall check items match src/CARDS.TXT and docs/history.md with zero unsupported numbers.
+const cardsLines = fs
+  .readFileSync(path.join(REPO_ROOT, "src", "CARDS.TXT"), "utf8")
+  .replace(/\r\n/g, "\n")
+  .trim()
+  .split("\n");
+const cardIdsInDisk = new Set();
+const cardCount = Number(cardsLines[0]);
+for (let i = 0; i < cardCount; i += 1) {
+  cardIdsInDisk.add(cardsLines[1 + i * 9]);
+}
+const rows = historyRows(fs.readFileSync(path.join(REPO_ROOT, "docs", "history.md"), "utf8"));
+assert(ERA_RECALL_ITEMS.length === 5, "Exactly 5 sourced era card-recall items exist (one per era)");
+for (const item of ERA_RECALL_ITEMS) {
+  const choices = Object.values(item.choices);
+  const badNums = unsupported(item.cardId, `${item.prompt} ${item.choices[item.answer]}`, rows);
+  assert(
+    cardIdsInDisk.has(item.cardId) &&
+      rows.has(item.cardId) &&
+      badNums.length === 0 &&
+      choices.length === 3 &&
+      new Set(choices).size === 3 &&
+      Boolean(item.choices[item.answer]),
+    `Era ${item.era} recall item (${item.cardId}) is grounded in src/CARDS.TXT + docs/history.md with 3 distinct choices`
+  );
+}
+
+// 8. Template round-trip, spoiler-free tally sheet, and playtest-row guardrails.
+const sourceBuildId = computeSourceId();
+const blankTemplate = createClassGroupTemplate({
+  seed: 1978,
+  classGroupId: "period-template-check",
+  runCount: 24
+});
+const blankEval = evaluateClassComparison([blankTemplate]);
+assert(
+  blankTemplate.sourceBuildId === sourceBuildId &&
+    blankTemplate.syntheticFixture === false &&
+    blankEval.status === "exploratory_single_parity" &&
+    blankEval.groups[0].arms.unlock_card.primaryItt.assignedDenominator === 72,
+  "Fresh aggregate JSON template passes evaluateClassComparison cleanly out of the box"
+);
+
+const studentSheet = renderTallySheet({ seed: 1978, classGroupId: "period-1-even", withKey: false });
+const teacherSheet = renderTallySheet({ seed: 1978, classGroupId: "period-1-even", withKey: true });
+assert(
+  studentSheet.includes("Chalkboard Seed: 1978 (even parity)") &&
+    studentSheet.includes(`Source Build ID: ${sourceBuildId}`) &&
+    studentSheet.includes("Pair #1 (Leg 3/5)") &&
+    !studentSheet.includes("ANSWER KEY:") &&
+    !studentSheet.includes("Best route switch"),
+  "Default tally sheet is spoiler-free (no answer keys, no #31 clue/route spoilers)"
+);
+assert(
+  (teacherSheet.match(/ANSWER KEY:/g) || []).length === 5,
+  "Tally sheet with --with-key includes all 5 era answer keys"
+);
+
+const playtestRow = formatPlaytestRow(fourClassEval, {
+  date: "2026-12-31",
+  version: "v0.9"
+});
+assert(
+  playtestRow.startsWith("| 2026-12-31 | class comparison (4 groups, 96 runs) | v0.9 ") &&
+    playtestRow.includes(`src ${sourceBuildId}`) &&
+    playtestRow.includes("even=2, odd=2, matched=2") &&
+    playtestRow.includes("status=ready_for_descriptive_review") &&
+    playtestRow.includes("spread=") &&
+    playtestRow.split("|").length === 7,
+  "formatPlaytestRow emits a valid 5-column aggregate-only Markdown row for docs/playtests.md"
+);
+
+assertThrows(
+  () => formatPlaytestRow(evalResult, { date: "2026-12-31" }),
+  /synthetic fixture/,
+  "Negative control: formatPlaytestRow refuses synthetic host-interpreter fixture data"
+);
+
+assertThrows(
+  () => formatPlaytestRow(fourClassEval, { date: "12/31/2026" }),
+  /YYYY-MM-DD/,
+  "Negative control: formatPlaytestRow rejects non-ISO date format"
+);
+
+const textReport = formatEvaluationReport(fourClassEval);
+assert(
+  textReport.includes("BAUDTRAIL CLASS-PERIOD COMPARISON REPORT (Issue #24)") &&
+    textReport.includes("ready_for_descriptive_review"),
+  "formatEvaluationReport renders readable cluster summary"
+);
+
+// 9. Live CLI subprocess checks (--template, --tally-sheet, --evaluate, --playtest-row, fail-closed errors).
+const cliPath = path.join(REPO_ROOT, "tools", "class_comparison.mjs");
+const runCli = (args) =>
+  spawnSync(process.execPath, [cliPath, ...args], { encoding: "utf8" });
+
+const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "baudtrail-cc-cli-"));
+try {
+  const helpRes = runCli(["--help"]);
+  assert(helpRes.status === 0 && helpRes.stdout.includes("--evaluate"), "CLI --help prints usage and exits 0");
+
+  const tmplRes = runCli(["--template", "--seed", "1978", "--class-id", "period-a", "--runs", "20"]);
+  const tmplJson = JSON.parse(tmplRes.stdout);
+  assert(
+    tmplRes.status === 0 && tmplJson.seed === 1978 && tmplJson.parity === "even" && tmplJson.runCount === 20,
+    "CLI --template outputs valid aggregate JSON"
+  );
+
+  const sheetRes = runCli(["--tally-sheet", "--seed", "1979"]);
+  assert(
+    sheetRes.status === 0 &&
+      sheetRes.stdout.includes("1979 (odd parity)") &&
+      !sheetRes.stdout.includes("ANSWER KEY:"),
+    "CLI --tally-sheet prints spoiler-free sheet for odd seed 1979"
+  );
+
+  const fEven1 = path.join(tmpDir, "p1.json");
+  const fOdd1 = path.join(tmpDir, "p2.json");
+  const fBatch = path.join(tmpDir, "batch.json");
+  fs.writeFileSync(fEven1, JSON.stringify(realEven1), "utf8");
+  fs.writeFileSync(fOdd1, JSON.stringify(realOdd1), "utf8");
+  fs.writeFileSync(fBatch, JSON.stringify({ groups: [realEven2, realOdd2] }), "utf8");
+
+  const loaded = loadClassGroupsFromFiles([fEven1, fOdd1, fBatch]);
+  assert(loaded.length === 4, "loadClassGroupsFromFiles merges single-group and { groups: [...] } JSON files");
+
+  const evalTextRes = runCli(["--evaluate", fEven1, fOdd1, fBatch]);
+  assert(
+    evalTextRes.status === 0 && evalTextRes.stdout.includes("Status: ready_for_descriptive_review"),
+    "CLI --evaluate evaluates multi-file matched pairs and exits 0"
+  );
+
+  const evalJsonRes = runCli(["--evaluate", fEven1, fOdd1, fBatch, "--json"]);
+  const parsedEval = JSON.parse(evalJsonRes.stdout);
+  assert(
+    evalJsonRes.status === 0 && parsedEval.clustering.matchedParityPairs === 2,
+    "CLI --evaluate --json returns structured evaluation JSON"
+  );
+
+  const rowRes = runCli([
+    "--evaluate",
+    fEven1,
+    fOdd1,
+    fBatch,
+    "--playtest-row",
+    "--date",
+    "2026-12-31",
+    "--version",
+    "v0.9"
+  ]);
+  assert(
+    rowRes.status === 0 && rowRes.stdout.trim() === playtestRow,
+    "CLI --evaluate --playtest-row matches formatPlaytestRow exactly"
+  );
+
+  // Fail-closed CLI negative controls.
+  const badPrivacyFile = path.join(tmpDir, "bad-privacy.json");
+  fs.writeFileSync(badPrivacyFile, JSON.stringify({ ...realEven1, studentName: "Terry" }), "utf8");
+  const badPrivacyRes = runCli(["--evaluate", badPrivacyFile]);
+  assert(
+    badPrivacyRes.status !== 0 && badPrivacyRes.stderr.includes("privacy_violation"),
+    "CLI --evaluate fails closed on personal data"
+  );
+
+  const badSynthFile = path.join(tmpDir, "bad-synth.json");
+  fs.writeFileSync(badSynthFile, JSON.stringify(baseEvenGroup), "utf8");
+  const badSynthRowRes = runCli(["--evaluate", badSynthFile, "--playtest-row"]);
+  assert(
+    badSynthRowRes.status !== 0 && badSynthRowRes.stderr.includes("synthetic fixture"),
+    "CLI --evaluate --playtest-row fails closed on synthetic fixture JSON"
+  );
+
+  const badJsonFile = path.join(tmpDir, "bad.json");
+  fs.writeFileSync(badJsonFile, "{not valid json", "utf8");
+  const badJsonRes = runCli(["--evaluate", badJsonFile]);
+  assert(
+    badJsonRes.status !== 0 && badJsonRes.stderr.includes("invalid JSON"),
+    "CLI --evaluate fails closed on malformed JSON"
+  );
+
+  const missingFileRes = runCli(["--evaluate", path.join(tmpDir, "missing.json")]);
+  assert(
+    missingFileRes.status !== 0 && missingFileRes.stderr.includes("cannot read"),
+    "CLI --evaluate fails closed on missing input file"
+  );
+
+  const badFlagRes = runCli(["--bogus-flag"]);
+  assert(
+    badFlagRes.status !== 0 && badFlagRes.stderr.includes("Unknown argument"),
+    "CLI fails closed on unknown argument"
+  );
+} finally {
+  fs.rmSync(tmpDir, { recursive: true, force: true });
+}
+
+// 10. Boundary check: offline tooling only, zero network APIs in class_comparison.mjs.
 const toolSource = fs.readFileSync(path.join(REPO_ROOT, "tools", "class_comparison.mjs"), "utf8");
 assert(
   !/\b(fetch|XMLHttpRequest|WebSocket)\b|node:(http|https|net|dgram|tls)/.test(toolSource),

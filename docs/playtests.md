@@ -59,6 +59,20 @@ Run this locally with your own enhanced Apple IIe ROM and DOS 3.3 system disk (n
    ```
 4. Repeat with `--scenario full-lab-1978` to time a complete five-leg run and check whether any single pause exceeds one second. Record MAME version, DOS 3.3 source, disk SHA-256, and measured times in the log below once run.
 
+## Class-period card comparison (Issue #24)
+
+Follow [docs/class-comparison.md](class-comparison.md) for matched even and odd chalkboard seeds (class aggregate totals only; never record student names, initials, or individual scores):
+
+1. Print a spoiler-free tally sheet before class:
+   ```bash
+   node tools/class_comparison.mjs --tally-sheet --seed 1978
+   ```
+2. Record class totals into a generated template (`--template --seed 1978 --runs N`) alongside `#10` Form A / Form B totals and stopwatch minutes for the 40-minute period.
+3. Validate the period JSON files and emit a ready-to-paste row for the log below (`--playtest-row` refuses synthetic fixtures and personal data):
+   ```bash
+   node tools/class_comparison.mjs --evaluate period-even.json period-odd.json --playtest-row --date YYYY-MM-DD --version <release>
+   ```
+
 ## Log
 
 | date | who or what | version | setup | result |

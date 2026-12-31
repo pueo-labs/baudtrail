@@ -79,3 +79,33 @@ Displaying all 6 purchase cards adds `287` words (`2,260` screen characters incl
 | **Total** | **39.9** | **0.1 min slack against 40-minute bell** |
 
 Live classroom sessions should record actual elapsed minutes per segment in [docs/playtests.md](playtests.md) alongside aggregate totals. If live timing consistently pushes past 40 minutes, trim the schedule or split `LABCALC` drills into a follow-up period rather than cutting the transfer check or skipping post-mortem discussion.
+
+## Five-Minute Teacher Tally Sheet and Logging Workflow
+
+All five era card-recall items below are strictly separate from `#10`'s novel-situation transfer questions in [docs/learning-check.md](learning-check.md), and every numeric or historical claim is checked against `src/CARDS.TXT` and [docs/history.md](history.md) by `tools/test_class_comparison.mjs`:
+
+| Era | Year | Card | Recall Prompt Focus | Exposure Channel |
+|---:|---:|---|---|---|
+| 1 | 1978 | `H02` | XMODEM receiver reply (`NAK`) requesting resend of a damaged 128-byte block | Purchase card |
+| 2 | 1984 | `H08` | ITU-T V.42 (`11/88`) moving error checks and frame retransmission into modem hardware | Purchase card |
+| 3 | 1988 | `H07` | ITU-T V.32 (`9600` bit/s full duplex) cutting a `2000`-char transfer from `67` s to about `2` s | Era and purchase card |
+| 4 | 1993 | `H10` | CERN (`30` April `1993`) placing its client, server and code library in the public domain | Era card |
+| 5 | 1998 | `H12` | ITU-T V.90 (`09/98`) pairing up to `56K` downstream with `33.6K` upstream | Era and purchase card |
+
+Before and after class, run three offline commands (no student names, initials, or per-student rows):
+
+```bash
+# 1. Print a spoiler-free tally sheet for the period's chalkboard seed
+#    (append --with-key for the teacher answer key; includes matching #31 warmup pairs)
+node tools/class_comparison.mjs --tally-sheet --seed 1978
+
+# 2. Generate a schema-valid, aggregate-only JSON template for one class period
+node tools/class_comparison.mjs --template --seed 1978 --class-id period-1-even --runs 24 > period-1-even.json
+
+# 3. After pairing at least one even and one odd period, validate and format a docs/playtests.md row
+node tools/class_comparison.mjs --evaluate period-1-even.json period-2-odd.json
+node tools/class_comparison.mjs --evaluate period-1-even.json period-2-odd.json --playtest-row --date YYYY-MM-DD --version vX.Y
+```
+
+`--evaluate` fails closed on personal keys or email-like strings (`privacy_violation`), silently dropped runs (`dropped_run_violation`), unseen cards declared recalled (`unseen_recall_violation`), impossible exposure counts (`shownCount > reachedCount`, `offeredCount > reachedCount`, or `offeredCount > 0` in Era 5, which has no shop), and malformed JSON. `--playtest-row` refuses synthetic host fixtures so only live classroom totals can be formatted for [docs/playtests.md](playtests.md).
+
