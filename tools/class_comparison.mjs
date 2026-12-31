@@ -13,6 +13,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { makeClassCode } from "./class_code.mjs";
 import { makeTempDiskDir, playScripted } from "./play.mjs";
+import { computeSourceId, parseChallengeId, parseTeacherPackMarkdown } from "./teacher_pack.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 export const REPO_ROOT = path.resolve(__dirname, "..");
@@ -42,28 +43,112 @@ export const ERA_METADATA = {
   5: { year: 1998, eraCard: "H12", shopCardsIntroduced: [] }
 };
 
+// Five sourced 3-choice era card-recall items (one per era), strictly separate from
+// #10's novel-situation Form A / Form B transfer check in docs/learning-check.md.
+// Every fact and number in prompt + correct choice is verified against src/CARDS.TXT
+// and its cited row in docs/history.md by tools/test_class_comparison.mjs.
+export const ERA_RECALL_ITEMS = Object.freeze([
+  Object.freeze({
+    era: 1,
+    year: 1978,
+    cardId: "H02",
+    exposureChannel: "purchase_card",
+    prompt: "In Ward Christensen's XMODEM, which reply asks the sender to resend a damaged 128-byte block?",
+    choices: Object.freeze({
+      A: "ACK",
+      B: "NAK",
+      C: "ATDT"
+    }),
+    answer: "B"
+  }),
+  Object.freeze({
+    era: 2,
+    year: 1984,
+    cardId: "H08",
+    exposureChannel: "purchase_card",
+    prompt: "What did ITU-T V.42 (11/88) move into the modem hardware so static stopped garbling the screen?",
+    choices: Object.freeze({
+      A: "Error checks and frame retransmission",
+      B: "A Friday phone directory",
+      C: "Null bytes for thermal paper"
+    }),
+    answer: "A"
+  }),
+  Object.freeze({
+    era: 3,
+    year: 1988,
+    cardId: "H07",
+    exposureChannel: "era_and_purchase_card",
+    prompt: "Under ITU-T V.32 (9600 bit/s full duplex), about how long did a 2000-character file take instead of 67 seconds at 300 bit/s?",
+    choices: Object.freeze({
+      A: "About 30 seconds",
+      B: "About 2 seconds",
+      C: "About 15 seconds"
+    }),
+    answer: "B"
+  }),
+  Object.freeze({
+    era: 4,
+    year: 1993,
+    cardId: "H10",
+    exposureChannel: "era_card",
+    prompt: "What did CERN do on 30 April 1993 so schools and labs could build freely with its web software?",
+    choices: Object.freeze({
+      A: "Sold per-school terminal licenses",
+      B: "Put its client, server and code library in the public domain",
+      C: "Bundled bookmarks into a paid directory"
+    }),
+    answer: "B"
+  }),
+  Object.freeze({
+    era: 5,
+    year: 1998,
+    cardId: "H12",
+    exposureChannel: "era_and_purchase_card",
+    prompt: "What dial-up speeds did ITU-T V.90 (09/98) pair across a digital provider and an analog phone line?",
+    choices: Object.freeze({
+      A: "Up to 56K downstream and 33.6K upstream",
+      B: "28.8K both ways",
+      C: "9600 downstream and 2400 upstream"
+    }),
+    answer: "A"
+  })
+]);
+
 // Keys disallowed anywhere in class-period comparison inputs (class totals only).
 const FORBIDDEN_PRIVACY_KEYS = new Set([
   "name",
   "names",
+  "firstname",
+  "lastname",
+  "fullname",
   "student",
   "students",
   "studentname",
   "studentnames",
+  "studentlist",
   "initials",
   "studentid",
   "studentids",
+  "pupil",
+  "pupils",
+  "username",
+  "usernames",
   "email",
   "emails",
   "roster",
+  "gradebook",
   "seat",
   "seats",
   "perstudent",
   "studentrows",
+  "scoresbystudent",
   "individualscores",
   "individualtable",
   "retainedscores"
 ]);
+
+const EMAIL_PATTERN = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/;
 
 export function parityForSeed(seed) {
   if (!Number.isInteger(seed) || seed < 1 || seed > 9999) {
@@ -95,6 +180,14 @@ export function assignedErasForParity(parity) {
 }
 
 export function assertNoPersonalData(value, trail = "root") {
+  if (typeof value === "string") {
+    if (EMAIL_PATTERN.test(value)) {
+      throw new Error(
+        `privacy_violation: email-like string detected at ${trail}; record class-period aggregate totals only`
+      );
+    }
+    return;
+  }
   if (value === null || typeof value !== "object") return;
   if (Array.isArray(value)) {
     for (let i = 0; i < value.length; i += 1) {
@@ -526,7 +619,17 @@ function evaluateSingleGroup(group) {
       );
     }
 
-    // Invariant 2: A card cannot be shown in an era not reached.
+    // Invariant 2: A card cannot be shown or offered in an era not reached, and Era 5 has no shop.
+    if (row.offeredCount > row.reachedCount) {
+      throw new Error(
+        `exposure_violation: ${group.classGroupId} era ${row.era} offeredCount (${row.offeredCount}) exceeds reachedCount (${row.reachedCount})`
+      );
+    }
+    if (ERA_METADATA[row.era].shopCardsIntroduced.length === 0 && row.offeredCount > 0) {
+      throw new Error(
+        `exposure_violation: ${group.classGroupId} era ${row.era} offeredCount (${row.offeredCount}) must be 0 (Era 5 has no shop)`
+      );
+    }
     if (row.shownCount > row.reachedCount) {
       throw new Error(
         `exposure_violation: ${group.classGroupId} era ${row.era} shownCount (${row.shownCount}) exceeds reachedCount (${row.reachedCount})`
@@ -841,44 +944,457 @@ function formatTextReport(result) {
     }
   }
   lines.push("");
+  lines.push(formatEvaluationDetails(evaluation, "Balanced parity summary (null-effect calibration)"));
+  return lines.join("\n");
+}
+
+function formatRate(v) {
+  return v === null || v === undefined ? "n/a" : String(v);
+}
+
+function formatSignedInflation(v) {
+  if (v === null || v === undefined) return "n/a";
+  return `${v >= 0 ? "+" : ""}${v}`;
+}
+
+function formatEvaluationDetails(evaluation, summaryHeading) {
+  const lines = [];
   lines.push("Aggregate ITT vs naive survivor-only check (failed runs kept in denominator):");
   for (const g of evaluation.groups) {
     const u = g.arms.unlock_card;
     const c = g.arms.codex_only;
     lines.push(
-      `  ${g.classGroupId} (parity=${g.parity}, runs=${g.runCount}, completed=${g.completedRuns}, failed=${g.earlyFailureRuns}):`
+      `  ${g.classGroupId} (seed=${g.seed}, parity=${g.parity}, runs=${g.runCount}, completed=${g.completedRuns}, failed=${g.earlyFailureRuns}):`
     );
     lines.push(
       `    unlock_card primary ITT: ${u.primaryItt.recalledFromShown}/${u.primaryItt.assignedDenominator} ` +
         `(${u.primaryItt.ittRecallRate}), notReached=${u.primaryItt.notReachedCount}, ` +
-        `shown=${u.secondaryDiagnostics.shownCount}, naiveSurvivorOnly=${u.naiveSurvivorOnlyBiasCheck.naiveRate} ` +
-        `(inflation=+${u.naiveSurvivorOnlyBiasCheck.inflationOverItt})`
+        `missing=${u.primaryItt.missingResponses}, shown=${u.secondaryDiagnostics.shownCount}, ` +
+        `offered=${u.secondaryDiagnostics.offeredCount}, naiveSurvivorOnly=${formatRate(u.naiveSurvivorOnlyBiasCheck.naiveRate)} ` +
+        `(inflation=${formatSignedInflation(u.naiveSurvivorOnlyBiasCheck.inflationOverItt)})`
     );
     lines.push(
       `    codex_only  primary ITT: ${c.primaryItt.recalledFromShown}/${c.primaryItt.assignedDenominator} ` +
         `(${c.primaryItt.ittRecallRate}), notReached=${c.primaryItt.notReachedCount}, ` +
-        `shown=${c.secondaryDiagnostics.shownCount}, naiveSurvivorOnly=${c.naiveSurvivorOnlyBiasCheck.naiveRate} ` +
-        `(inflation=+${c.naiveSurvivorOnlyBiasCheck.inflationOverItt})`
+        `missing=${c.primaryItt.missingResponses}, shown=${c.secondaryDiagnostics.shownCount}, ` +
+        `offered=${c.secondaryDiagnostics.offeredCount}, naiveSurvivorOnly=${formatRate(c.naiveSurvivorOnlyBiasCheck.naiveRate)} ` +
+        `(inflation=${formatSignedInflation(c.naiveSurvivorOnlyBiasCheck.inflationOverItt)})`
     );
     lines.push(
       `    within-group ITT contrast (unlock - codex): ${g.withinGroupIttContrast} | ` +
         `40-min budget: ${g.timing.totalMinutes}/${g.timing.budgetMinutes} min ` +
         `(extraCardReading=${g.timing.extraCardReadingMinutes} min, fits=${g.timing.fitsPeriod}) | ` +
-        `#10 transfer check: pre=${g.transferCheck.preTotalPoints}, post=${g.transferCheck.postTotalPoints}/${g.transferCheck.maxPossiblePoints}`
+        `#10 transfer check: pre=${g.transferCheck.preTotalPoints}, post=${g.transferCheck.postTotalPoints}/${g.transferCheck.maxPossiblePoints} ` +
+        `(balanced=${g.transferCheck.formOrderBalanced})`
     );
   }
   lines.push("");
   const all = evaluation.paritySummaries.allGroups;
   lines.push(
-    `Balanced parity summary (null-effect calibration): mean within-group ITT contrast = ` +
-      `${all.withinGroupIttContrast.mean} (min=${all.withinGroupIttContrast.min}, ` +
-      `max=${all.withinGroupIttContrast.max}, spread=${all.withinGroupIttContrast.spread})`
+    `${summaryHeading}: mean within-group ITT contrast = ` +
+      `${formatRate(all.withinGroupIttContrast.mean)} (min=${formatRate(all.withinGroupIttContrast.min)}, ` +
+      `median=${formatRate(all.withinGroupIttContrast.median)}, max=${formatRate(all.withinGroupIttContrast.max)}, ` +
+      `spread=${formatRate(all.withinGroupIttContrast.spread)})`
   );
+  if (!evaluation.timeBudget.allGroupsFitPeriod) {
+    lines.push(`WARNING: over 40-minute period budget: ${evaluation.timeBudget.overBudgetGroups.join(", ")}`);
+  }
+  if (!evaluation.transferCheckRetention.allGroupsFormOrderBalanced) {
+    lines.push(
+      `WARNING: unbalanced #10 Form A/B order: ${evaluation.transferCheckRetention.unbalancedTransferGroups.join(", ")}`
+    );
+  }
   return lines.join("\n");
 }
 
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const asJson = process.argv.includes("--json");
-  const result = await replayParityFixture();
-  console.log(asJson ? JSON.stringify(result, null, 2) : formatTextReport(result));
+export function formatEvaluationReport(evaluation) {
+  const lines = [];
+  lines.push("BAUDTRAIL CLASS-PERIOD COMPARISON REPORT (Issue #24)");
+  lines.push(`Status: ${evaluation.status}`);
+  lines.push(`Note: ${evaluation.interpretationNote}`);
+  lines.push(
+    `Class/seed groups: ${evaluation.clustering.totalClassGroups} ` +
+      `(even=${evaluation.clustering.evenParityGroups}, odd=${evaluation.clustering.oddParityGroups}, ` +
+      `matched pairs=${evaluation.clustering.matchedParityPairs}, ` +
+      `required=${evaluation.clustering.minMatchedParityPairsRequired})`
+  );
+  lines.push("");
+  lines.push(formatEvaluationDetails(evaluation, "Cluster-level summary across all class/seed groups"));
+  return lines.join("\n");
 }
+
+// Create a schema-valid, aggregate-only JSON template for one class period.
+// All counts start at zero (with failed/notReached/missing equal to runCount so
+// the untouched template already satisfies every ITT conservation invariant).
+export function createClassGroupTemplate({
+  seed,
+  classGroupId,
+  runCount = 24,
+  sourceBuildId = computeSourceId()
+}) {
+  const parity = parityForSeed(seed);
+  if (!Number.isInteger(runCount) || runCount < 1) {
+    throw new Error(`validation_error: runCount must be a positive integer (got ${runCount})`);
+  }
+  const groupId = classGroupId ? String(classGroupId).trim() : `period-seed-${seed}-${parity}`;
+  if (!groupId) {
+    throw new Error("validation_error: classGroupId must be a non-empty string");
+  }
+  const template = {
+    schemaVersion: "baudtrail-class-group-v1",
+    sourceBuildId,
+    classGroupId: groupId,
+    seed,
+    parity,
+    syntheticFixture: false,
+    runCount,
+    completedRuns: 0,
+    earlyFailureRuns: runCount,
+    eraAggregates: ERAS.map((era) => ({
+      era,
+      assignedCount: runCount,
+      reachedCount: 0,
+      notReachedCount: runCount,
+      offeredCount: 0,
+      shownCount: 0,
+      validAnswers: 0,
+      missingResponses: runCount,
+      recalledFromShown: 0,
+      recalledFromUnseen: 0
+    })),
+    timingMinutes: {
+      setupMinutes: 3,
+      run1Minutes: 9,
+      run2Minutes: 11,
+      extraCardReadingMinutes: 1.9,
+      labcalcDrillsMinutes: 5,
+      transferCheckMinutes: 7,
+      debriefMinutes: 3
+    },
+    transferCheck: {
+      formOrderBalanced: true,
+      preTotalPoints: 0,
+      postTotalPoints: 0,
+      maxPossiblePoints: runCount * 10,
+      validPairCount: 0,
+      missingPairCount: runCount
+    }
+  };
+  assertNoPersonalData(template, "template");
+  return template;
+}
+
+function findTeacherPackPairsForSeed(seed) {
+  const docPath = path.join(REPO_ROOT, "docs", "teacher-pack.md");
+  if (!fs.existsSync(docPath)) return [];
+  const { pairs } = parseTeacherPackMarkdown(fs.readFileSync(docPath, "utf8"));
+  return pairs
+    .map((entry) => {
+      const parsedA = parseChallengeId(entry.idA);
+      return { index: entry.index, seed: parsedA.sd, role: parsedA.rl, leg: parsedA.lg, idA: entry.idA, idB: entry.idB };
+    })
+    .filter((entry) => entry.seed === seed);
+}
+
+// Render a plain-ASCII 5-minute printable classroom tally sheet for one chalkboard seed.
+// Answer key is hidden by default unless withKey is explicitly true.
+export function renderTallySheet({
+  seed,
+  classGroupId,
+  withKey = false,
+  sourceBuildId = computeSourceId()
+}) {
+  const parity = parityForSeed(seed);
+  const groupId = classGroupId ? String(classGroupId).trim() : `period-seed-${seed}-${parity}`;
+  assertNoPersonalData({ classGroupId: groupId }, "tallySheet");
+  const arms = assignedErasForParity(parity);
+  const matchingPairs = findTeacherPackPairsForSeed(seed);
+
+  const lines = [];
+  lines.push("=== BAUDTRAIL CLASS-PERIOD COMPARISON TALLY SHEET (ISSUE #24) ===");
+  lines.push(`Class Group ID: ${groupId} | Chalkboard Seed: ${seed} (${parity} parity)`);
+  lines.push(`Source Build ID: ${sourceBuildId} | Status: exploratory protocol (aggregate totals only)`);
+  lines.push(
+    `Era Arm Split: unlock_card = Eras ${arms.unlock_card.join(", ")} | codex_only = Eras ${arms.codex_only.join(", ")}`
+  );
+  lines.push("PRIVACY RULE: Record class totals ONLY. Never write student names, initials, IDs or seat rows.");
+  lines.push("");
+
+  if (matchingPairs.length > 0) {
+    lines.push("Optional #31 Teacher Pack warmup pairs using this exact seed (spoiler-free):");
+    for (const p of matchingPairs) {
+      lines.push(`  - Pair #${p.index} (Leg ${p.leg}/5): Group A = ${p.idA}`);
+      lines.push(`    Group B = ${p.idB}`);
+    }
+    lines.push("");
+  }
+
+  lines.push("PART 1: FIVE SOURCED ERA CARD-RECALL ITEMS (keep separate from #10 transfer check)");
+  lines.push("Ask after play; tally class totals per era without recording student names.");
+  lines.push("");
+  for (const item of ERA_RECALL_ITEMS) {
+    const arm = assignedArmForEra(parity, item.era);
+    lines.push(`  [Era ${item.era} / ${item.year} | Arm: ${arm} | Card ${item.cardId}]`);
+    lines.push(`  Q${item.era}. ${item.prompt}`);
+    lines.push(`      (A) ${item.choices.A}`);
+    lines.push(`      (B) ${item.choices.B}`);
+    lines.push(`      (C) ${item.choices.C}`);
+    if (withKey) {
+      lines.push(`      ANSWER KEY: (${item.answer}) ${item.choices[item.answer]}`);
+    }
+  }
+  lines.push("");
+
+  lines.push("PART 2: ERA-BY-ERA AGGREGATE TALLY (keep every early failure in Assigned)");
+  lines.push("Runs started (N): [___]   Completed all 5 legs: [___]   Early failures: [___]");
+  lines.push("");
+  lines.push("Era | Arm         | Card | Asgn | Rchd | NotR | Offr | Shwn | Val | Miss | RecShwn | RecUnseen");
+  lines.push("----+-------------+------+------+------+------+------+------+-----+------+---------+----------");
+  for (const item of ERA_RECALL_ITEMS) {
+    const arm = assignedArmForEra(parity, item.era).padEnd(11);
+    const offrNote = item.era === 5 ? "  0 " : "____";
+    lines.push(
+      `  ${item.era} | ${arm} | ${item.cardId}  | ____ | ____ | ____ | ${offrNote} | ____ | ___ | ____ | _______ | _________`
+    );
+  }
+  lines.push("Check: Rchd + NotR = Asgn; Val + Miss = Asgn; Shwn <= Rchd; Offr <= Rchd; RecShwn <= Shwn.");
+  lines.push("");
+
+  lines.push("PART 3: 40-MINUTE CLASS-PERIOD STOPWATCH (minutes, target total <= 40.0)");
+  lines.push("  Setup [___] + Run 1 [___] + Run 2 [___] + Extra Card Reading [___]");
+  lines.push("  + LABCALC Drills [___] + #10 Transfer Check [___] + Debrief [___] = TOTAL [___] min");
+  lines.push("");
+
+  lines.push("PART 4: #10 SWAPPED FORM A / FORM B TRANSFER CHECK (class totals only)");
+  lines.push("  Form order balanced (half A->B, half B->A)? [Y/N]");
+  lines.push("  Pre total points: [___]   Post total points: [___]   Max possible (N*10): [___]");
+  lines.push("  Valid pre+post pairs: [___]   Missing pairs: [___]");
+  lines.push("");
+
+  lines.push("PART 5: SCORE AND FORMAT PLAYTEST LOG ROW (< 5 min after class)");
+  lines.push(`  1. node tools/class_comparison.mjs --template --seed ${seed} --class-id ${groupId} --runs 24 > ${groupId}.json`);
+  lines.push("  2. Enter class totals into the JSON file (pair with an opposite-parity period JSON).");
+  lines.push("  3. node tools/class_comparison.mjs --evaluate period-even.json period-odd.json --playtest-row");
+  return lines.join("\n");
+}
+
+// Load one or more aggregate class-group JSON files (single object, array, or { groups: [...] }).
+export function loadClassGroupsFromFiles(filePaths) {
+  if (!Array.isArray(filePaths) || filePaths.length === 0) {
+    throw new Error("validation_error: provide at least one JSON file path to --evaluate");
+  }
+  const groups = [];
+  for (const filePath of filePaths) {
+    let rawText;
+    try {
+      rawText = fs.readFileSync(filePath, "utf8");
+    } catch (err) {
+      throw new Error(`validation_error: cannot read ${filePath}: ${err.message}`);
+    }
+    let parsed;
+    try {
+      parsed = JSON.parse(rawText);
+    } catch (err) {
+      throw new Error(`validation_error: invalid JSON in ${filePath}: ${err.message}`);
+    }
+    assertNoPersonalData(parsed, filePath);
+    if (Array.isArray(parsed)) {
+      if (parsed.length === 0) {
+        throw new Error(`validation_error: ${filePath} contains an empty array`);
+      }
+      groups.push(...parsed);
+    } else if (parsed && typeof parsed === "object" && Array.isArray(parsed.groups)) {
+      if (parsed.groups.length === 0) {
+        throw new Error(`validation_error: ${filePath}.groups is empty`);
+      }
+      groups.push(...parsed.groups);
+    } else if (parsed && typeof parsed === "object") {
+      groups.push(parsed);
+    } else {
+      throw new Error(`validation_error: ${filePath} must contain a class-group object, array, or { groups: [...] }`);
+    }
+  }
+  return groups;
+}
+
+function sanitizeTableCell(text) {
+  return String(text).replace(/[|\r\n]+/g, " ").replace(/\s+/g, " ").trim();
+}
+
+// Format a verified, aggregate-only Markdown table row for docs/playtests.md.
+// Refuses synthetic host fixtures so host-interpreter runs are never logged as playtests.
+export function formatPlaytestRow(
+  evaluation,
+  { date, version, sourceBuildId = computeSourceId() } = {}
+) {
+  if (!evaluation || !Array.isArray(evaluation.groups) || evaluation.groups.length === 0) {
+    throw new Error("validation_error: evaluation must contain at least one class group");
+  }
+  if (evaluation.groups.some((g) => g.syntheticFixture)) {
+    throw new Error(
+      "validation_error: cannot emit docs/playtests.md row from synthetic fixture data; host-interpreter fixtures do not belong in docs/playtests.md"
+    );
+  }
+  const dateStr = date || new Date().toISOString().slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) {
+    throw new Error(`validation_error: --date must be YYYY-MM-DD (got "${dateStr}")`);
+  }
+  const versionLabel = version ? sanitizeTableCell(version) : `src ${sourceBuildId}`;
+  assertNoPersonalData({ date: dateStr, version: versionLabel }, "playtestRow");
+
+  const c = evaluation.clustering;
+  const all = evaluation.paritySummaries.allGroups;
+  const seeds = evaluation.groups.map((g) => g.seed).join(",");
+  const who = sanitizeTableCell(`class comparison (${c.totalClassGroups} groups, ${all.totalRuns} runs)`);
+  const verCell = sanitizeTableCell(
+    version ? `${versionLabel} (src ${sourceBuildId})` : `src ${sourceBuildId}`
+  );
+  const setupCell = sanitizeTableCell(
+    `seeds ${seeds} (even=${c.evenParityGroups}, odd=${c.oddParityGroups}, matched=${c.matchedParityPairs})`
+  );
+  const resultCell = sanitizeTableCell(
+    `status=${evaluation.status}; ITT unlock-codex mean=${formatRate(all.withinGroupIttContrast.mean)} ` +
+      `spread=${formatRate(all.withinGroupIttContrast.spread)}; ` +
+      `max period=${formatRate(all.totalPeriodMinutes.max)}/${PERIOD_BUDGET_MINUTES}m ` +
+      `(fits=${evaluation.timeBudget.allGroupsFitPeriod}); ` +
+      `#10 transfer delta mean=${formatRate(all.transferDeltaPoints.mean)} ` +
+      `(balanced=${evaluation.transferCheckRetention.allGroupsFormOrderBalanced})`
+  );
+  return `| ${dateStr} | ${who} | ${verCell} | ${setupCell} | ${resultCell} |`;
+}
+
+function formatUsage() {
+  return [
+    "Usage: node tools/class_comparison.mjs [options]",
+    "",
+    "Modes:",
+    "  (default) [--json]",
+    "      Replay the live 4-run Applesoft parity fixture on unmodified src/BAUDTRAIL.bas.",
+    "  --tally-sheet --seed <1-9999> [--class-id <id>] [--with-key]",
+    "      Print a 5-minute plain-ASCII classroom tally sheet (answer key hidden by default).",
+    "  --template --seed <1-9999> [--class-id <id>] [--runs <N>]",
+    "      Print a schema-valid, aggregate-only JSON template for one class period.",
+    "  --evaluate <file1.json> [file2.json ...] [--json] [--playtest-row] [--date YYYY-MM-DD] [--version <label>]",
+    "      Validate and summarize teacher-recorded class-period aggregate JSON files.",
+    "  --help",
+    "      Show this usage summary."
+  ].join("\n");
+}
+
+function parseCliArgs(argv) {
+  const opts = {
+    mode: "fixture",
+    asJson: false,
+    playtestRow: false,
+    withKey: false,
+    seed: null,
+    classId: null,
+    runs: 24,
+    date: null,
+    version: null,
+    files: []
+  };
+
+  for (let i = 0; i < argv.length; i += 1) {
+    const arg = argv[i];
+    if (arg === "--help" || arg === "-h") {
+      opts.mode = "help";
+      return opts;
+    }
+    if (arg === "--json") {
+      opts.asJson = true;
+    } else if (arg === "--playtest-row") {
+      opts.playtestRow = true;
+    } else if (arg === "--with-key") {
+      opts.withKey = true;
+    } else if (arg === "--tally-sheet") {
+      opts.mode = "tally-sheet";
+      if (argv[i + 1] && /^\d+$/.test(argv[i + 1])) {
+        opts.seed = Number(argv[++i]);
+      }
+    } else if (arg === "--template") {
+      opts.mode = "template";
+      if (argv[i + 1] && /^\d+$/.test(argv[i + 1])) {
+        opts.seed = Number(argv[++i]);
+      }
+    } else if (arg === "--evaluate") {
+      opts.mode = "evaluate";
+      while (argv[i + 1] && !argv[i + 1].startsWith("--")) {
+        opts.files.push(argv[++i]);
+      }
+    } else if (arg === "--seed") {
+      const next = argv[++i];
+      if (!next || !/^\d+$/.test(next)) throw new Error(`Invalid --seed value: ${next}`);
+      opts.seed = Number(next);
+    } else if (arg === "--class-id") {
+      const next = argv[++i];
+      if (!next) throw new Error("Missing value for --class-id");
+      opts.classId = next;
+    } else if (arg === "--runs") {
+      const next = argv[++i];
+      if (!next || !/^\d+$/.test(next)) throw new Error(`Invalid --runs value: ${next}`);
+      opts.runs = Number(next);
+    } else if (arg === "--date") {
+      const next = argv[++i];
+      if (!next) throw new Error("Missing value for --date");
+      opts.date = next;
+    } else if (arg === "--version") {
+      const next = argv[++i];
+      if (!next) throw new Error("Missing value for --version");
+      opts.version = next;
+    } else if (opts.mode === "evaluate" && !arg.startsWith("-")) {
+      opts.files.push(arg);
+    } else {
+      throw new Error(`Unknown argument: ${arg}`);
+    }
+  }
+  return opts;
+}
+
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  try {
+    const opts = parseCliArgs(process.argv.slice(2));
+    if (opts.mode === "help") {
+      console.log(formatUsage());
+    } else if (opts.mode === "template") {
+      if (opts.seed === null) throw new Error("--template requires --seed <1-9999>");
+      const tmpl = createClassGroupTemplate({
+        seed: opts.seed,
+        classGroupId: opts.classId || undefined,
+        runCount: opts.runs
+      });
+      console.log(JSON.stringify(tmpl, null, 2));
+    } else if (opts.mode === "tally-sheet") {
+      if (opts.seed === null) throw new Error("--tally-sheet requires --seed <1-9999>");
+      console.log(
+        renderTallySheet({
+          seed: opts.seed,
+          classGroupId: opts.classId || undefined,
+          withKey: opts.withKey
+        })
+      );
+    } else if (opts.mode === "evaluate") {
+      const groups = loadClassGroupsFromFiles(opts.files);
+      const evaluation = evaluateClassComparison(groups);
+      if (opts.playtestRow) {
+        console.log(
+          formatPlaytestRow(evaluation, {
+            date: opts.date || undefined,
+            version: opts.version || undefined
+          })
+        );
+      } else if (opts.asJson) {
+        console.log(JSON.stringify(evaluation, null, 2));
+      } else {
+        console.log(formatEvaluationReport(evaluation));
+      }
+    } else {
+      const result = await replayParityFixture();
+      console.log(opts.asJson ? JSON.stringify(result, null, 2) : formatTextReport(result));
+    }
+  } catch (err) {
+    console.error(`[FAIL] ${err?.message || err}`);
+    process.exit(1);
+  }
+}
+
