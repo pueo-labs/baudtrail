@@ -44,7 +44,7 @@ async function cleanUp() {
   child.kill();
   try { fs.rmSync(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }); } catch { assert(false, `Could not delete the temporary profile ${profile}`); }
 }
-const giveUp = setTimeout(async () => { console.error("[FAIL] Browser test timed out"); await cleanUp(); process.exit(1); }, 45000);
+const giveUp = setTimeout(async () => { console.error("[FAIL] Browser test timed out"); await cleanUp(); process.exit(1); }, 90000);
 
 try {
   const browserUrl = await new Promise((resolve, reject) => {
@@ -214,35 +214,160 @@ try {
     assert(await evaluate('localStorage.getItem("vfs/EVENTS.TXT").includes("MY%20OWN") && !localStorage.getItem("vfs/EVENTS.ORG").includes("MY%20OWN")'), "Student events survive a reload, with the original kept beside them");
   }
 
-  // Offline Challenge ID replay in the browser player (Issue #31): keyboard open, fail-closed checks, Group A & Group B parity.
-  const leadPair = parseTeacherPackMarkdown(fs.readFileSync(path.join(REPO_ROOT, "docs", "teacher-pack.md"), "utf8")).pairs[0];
+  // Offline Challenge ID replay in the browser player (Issue #31 + #14):
+  // spoiler-free Teacher Pack selector, keyboard Escape/ARIA error checks, isolated practice disk, and all 10 pairs.
+  const allPairs = parseTeacherPackMarkdown(fs.readFileSync(path.join(REPO_ROOT, "docs", "teacher-pack.md"), "utf8")).pairs;
+  const leadPair = allPairs[0];
+
+  // Verify bundled Teacher Pack JSON and DOM options carry zero spoilers.
+  const packCheck = await evaluate(`(() => {
+    const raw = document.getElementById("bundledTeacherPack")?.textContent || "";
+    const parsed = raw ? JSON.parse(raw) : null;
+    const opts = [...document.getElementById("packPairSel").options].map((o) => o.textContent);
+    return { raw, count: parsed?.pairs?.length || 0, optCount: opts.length, optText: opts.join(" | ") };
+  })()`);
+  assert(
+    packCheck.count === 10 &&
+      packCheck.optCount === 11 &&
+      !/("clue"|"bestA"|"bestB"|Quarters \(QT\)|Counterfactual|TEACHER ANSWER KEY)/i.test(packCheck.raw) &&
+      !/(Quarters|Minutes|Modem Speed|V\.42|XMODEM|Hayes)/i.test(packCheck.optText),
+    "Bundled Teacher Pack selector exposes all 10 pairs with zero spoiler leakage"
+  );
+
   await evaluate('document.getElementById("challengeBtn").focus()');
   await pressKey("Enter", "Enter", 13, 0, "\r");
   assert(
     await evaluate('!document.getElementById("challengeBar").hidden && document.getElementById("challengeBtn").getAttribute("aria-expanded") === "true" && document.activeElement.id === "challengeInput"'),
     "Challenge button opens the Challenge ID bar via keyboard and focuses the input"
   );
-  // Planted negative controls: malformed ID and mismatched build ID fail closed.
+
+  // Escape closes the Challenge bar and restores keyboard focus to the Challenge button.
+  await pressKey("Escape", "Escape", 27);
+  assert(
+    await evaluate('document.getElementById("challengeBar").hidden && document.getElementById("challengeBtn").getAttribute("aria-expanded") === "false" && document.activeElement.id === "challengeBtn"'),
+    "Pressing Escape closes the Challenge bar and returns focus to the Challenge button"
+  );
+  await pressKey("Enter", "Enter", 13, 0, "\r");
+
+  // Planted negative controls: malformed ID and mismatched build ID fail closed with ARIA invalid feedback.
   await evaluate('(() => { document.getElementById("challengeInput").value = "BT1-bad"; document.getElementById("challengeBar").requestSubmit(); })()');
-  assert((await evaluate('document.getElementById("status").textContent')).includes("Challenge error:"), "Malformed Challenge ID fails closed in browser player");
+  const invalidState = await evaluate(`(() => {
+    const inp = document.getElementById("challengeInput");
+    const err = document.getElementById("challengeError");
+    return {
+      status: document.getElementById("status").textContent,
+      ariaInvalid: inp.getAttribute("aria-invalid"),
+      describedBy: inp.getAttribute("aria-describedby"),
+      errVisible: !err.hidden && err.textContent.includes("Challenge error:"),
+      focusedId: document.activeElement.id
+    };
+  })()`);
+  assert(
+    invalidState.status.includes("Challenge error:") &&
+      invalidState.ariaInvalid === "true" &&
+      invalidState.describedBy === "challengeError" &&
+      invalidState.errVisible &&
+      invalidState.focusedId === "challengeInput",
+    "Malformed Challenge ID fails closed with aria-invalid, inline error description, and input focus recovery"
+  );
+
   const badBuildId = leadPair.idA.replace(/^BT1-[0-9a-f]{8}/, "BT1-deadbeef");
   await evaluate(`(() => { document.getElementById("challengeInput").value = ${JSON.stringify(badBuildId)}; document.getElementById("challengeBar").requestSubmit(); })()`);
   await new Promise((r) => setTimeout(r, 150));
   assert((await evaluate('document.getElementById("status").textContent')).includes("build ID mismatch"), "Mismatched build ID fails closed in browser player");
 
-  // Positive control A: replay Pair 1 Group A to exact Leg 3 junction.
-  await evaluate(`(() => { document.getElementById("challengeInput").value = ${JSON.stringify(leadPair.idA)}; document.getElementById("challengeBar").requestSubmit(); })()`);
-  const chA = await until("QT:6 MN:13 PT:6 COPY:100% SD:1978");
-  assert(chA.includes("LEG 3/5") && chA.includes("[!LOW]") && chA.includes("CHOOSE ROUTE"), "Challenge ID replays Pair 1 Group A to exact Leg 3 route prompt with QT:6 and [!LOW]");
-  assert((await evaluate('document.getElementById("status").textContent')).includes("Challenge ready: Leg 3/5"), "Browser status confirms Challenge A is ready at Leg 3/5");
+  // Editing the input clears aria-invalid and hides inline error.
+  await evaluate('(() => { const inp = document.getElementById("challengeInput"); inp.value = ""; inp.dispatchEvent(new Event("input")); })()');
+  assert(
+    await evaluate('document.getElementById("challengeInput").getAttribute("aria-invalid") === "false" && !document.getElementById("challengeInput").hasAttribute("aria-describedby") && document.getElementById("challengeError").hidden'),
+    "Editing Challenge ID clears aria-invalid and inline error"
+  );
+
+  // Isolation regression guard: poison persistent vfs/EVENTS.TXT with a quarter-draining Leg 1 edit
+  // and verify Challenge replay ignores it and leaves student logbook/events untouched after Reboot.
+  await evaluate(`(() => {
+    window.__savedEventsForTest = localStorage.getItem("vfs/EVENTS.TXT");
+    const raw = decodeURIComponent(window.__savedEventsForTest);
+    const lines = raw.split("\\r");
+    // Corrupt choice-1 and choice-2 quarter deltas of the first 5 (Leg 1) events to -19 QT.
+    for (let e = 0; e < 5; e += 1) {
+      const base = 1 + e * 17;
+      lines[base + 5] = "-19";
+      lines[base + 11] = "-19";
+    }
+    localStorage.setItem("vfs/EVENTS.TXT", encodeURIComponent(lines.join("\\r") + "ISOLATION_MARKER"));
+  })()`);
+
+  // Positive control A: select Pair 1 Group A from the built-in Teacher Pack picker.
+  await evaluate(`(() => {
+    const ps = document.getElementById("packPairSel");
+    const gs = document.getElementById("packGroupSel");
+    ps.value = "1"; ps.dispatchEvent(new Event("change"));
+    gs.value = "A"; gs.dispatchEvent(new Event("change"));
+    document.getElementById("challengeBar").requestSubmit();
+  })()`);
+  const chA = await until(leadPair.hudA);
+  assert(
+    chA.includes("LEG 3/5") && chA.includes(leadPair.gearA) && chA.includes("[!LOW]") && chA.includes("CHOOSE ROUTE"),
+    "Teacher Pack picker replays Pair 1 Group A to exact Leg 3 HUD/gear despite poisoned student EVENTS.TXT"
+  );
+  const statusA = await evaluate('document.getElementById("status").textContent');
+  assert(
+    statusA.includes("Challenge ready: Leg 3/5") && statusA.includes("Isolated practice disk"),
+    "Browser status confirms Challenge A is ready on isolated practice disk"
+  );
   assert(await evaluate('document.activeElement.id') === "cmdInput", "Focus returns to answer box after Challenge A reaches the junction");
 
   // Positive control B: replay Pair 1 Group B via #challenge=<ID> URL hash.
   await evaluate(`window.location.hash = "challenge=" + encodeURIComponent(${JSON.stringify(leadPair.idB)})`);
-  const chB = await until("QT:12 MN:13 PT:6 COPY:100% SD:1978");
-  assert(chB.includes("LEG 3/5") && !chB.includes("[!LOW]") && chB.includes("CHOOSE ROUTE"), "URL #challenge hash replays Pair 1 Group B to exact Leg 3 route prompt with QT:12 and no [!LOW]");
+  const chB = await until(leadPair.hudB);
+  assert(
+    chB.includes("LEG 3/5") && chB.includes(leadPair.gearB) && !chB.includes("[!LOW]") && chB.includes("CHOOSE ROUTE"),
+    "URL #challenge hash replays Pair 1 Group B to exact Leg 3 HUD/gear with no [!LOW]"
+  );
   assert(await evaluate('document.activeElement.id') === "cmdInput", "Focus returns to answer box after Challenge B reaches the junction");
   await evaluate('window.location.hash = ""');
+
+  // Verify ALL remaining published Teacher Pack pairs (Pairs 2-10, both Group A and Group B) in normal mode.
+  if (!blocked) {
+    let allOk = true;
+    let firstFail = "";
+    for (const pair of allPairs.slice(1)) {
+      const legTag = `LEG ${pair.idA.match(/-L([2-5]):/)[1]}/5`;
+      for (const [grp, expectedHud, expectedGear] of [["A", pair.hudA, pair.gearA], ["B", pair.hudB, pair.gearB]]) {
+        await evaluate(`(() => {
+          const ps = document.getElementById("packPairSel");
+          const gs = document.getElementById("packGroupSel");
+          ps.value = ${JSON.stringify(String(pair.index))}; ps.dispatchEvent(new Event("change"));
+          gs.value = ${JSON.stringify(grp)}; gs.dispatchEvent(new Event("change"));
+          document.getElementById("challengeBar").requestSubmit();
+        })()`);
+        let scr = "";
+        for (let w = 0; w < 160; w += 1) {
+          scr = await screen();
+          if (scr.includes(legTag) && scr.includes(expectedHud) && scr.includes(expectedGear) && scr.includes("CHOOSE ROUTE")) break;
+          await new Promise((r) => setTimeout(r, 50));
+        }
+        if (!scr.includes(legTag) || !scr.includes(expectedHud) || !scr.includes(expectedGear) || !scr.includes("CHOOSE ROUTE")) {
+          allOk = false;
+          firstFail = `Pair ${pair.index} Group ${grp} missed expected ${legTag} / ${expectedHud} / ${expectedGear}`;
+          break;
+        }
+      }
+      if (!allOk) break;
+    }
+    assert(allOk, allOk ? "All 10 Teacher Pack pairs (20 Challenge IDs) replay to exact published HUD and gear in browser" : firstFail);
+  }
+
+  // Reboot exits the isolated Challenge practice disk and restores the untouched persistent disk.
+  await evaluate('document.getElementById("resetBtn").click()');
+  await until("PRESS RETURN TO DIAL IN"); await answer("");
+  await until("TOTAL LAB RUNS ON DISK: " + (blocked ? 0 : 1));
+  assert(
+    await evaluate('decodeURIComponent(localStorage.getItem("vfs/EVENTS.TXT") || "").includes("ISOLATION_MARKER")'),
+    "Reboot restores untouched persistent disk (logbook run count and student EVENTS.TXT preserved after Challenge replays)"
+  );
+  await evaluate('localStorage.setItem("vfs/EVENTS.TXT", window.__savedEventsForTest); delete window.__savedEventsForTest;');
 
   // DILEMMA reads the keyboard with GET, one key at a time.
   await evaluate('(() => { const s = document.getElementById("progSel"); s.value = "DILEMMA.bas"; s.dispatchEvent(new Event("change")); })()');

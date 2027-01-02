@@ -86,6 +86,7 @@
     color: var(--fg);
     border: 1px solid var(--border);
     padding: 4px 8px;
+    min-height: 24px;
     font-family: inherit;
     font-size: 12px;
     cursor: pointer;
@@ -138,19 +139,31 @@
   }
   .challenge-bar {
     display: flex;
-    flex-wrap: wrap;
+    flex-direction: column;
     gap: 6px;
-    align-items: center;
     margin-bottom: 10px;
     padding: 8px;
     background: var(--screen-bg);
     border: 1px solid var(--border);
     border-radius: 4px;
+    font-size: 12px;
   }
   .challenge-bar[hidden] { display: none; }
+  .challenge-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+  }
+  .challenge-label {
+    color: var(--dim);
+    font-size: 11px;
+  }
+  #packPairSel { flex: 1; min-width: 210px; }
   #challengeInput {
     flex: 1;
-    min-width: 240px;
+    min-width: 220px;
+    min-height: 24px;
     background: var(--panel);
     color: var(--fg);
     border: 1px solid var(--border);
@@ -159,6 +172,13 @@
     font-size: 12px;
   }
   #challengeInput:focus { border-color: var(--fg); }
+  #challengeInput[aria-invalid="true"] { border-color: var(--fg); border-style: dashed; }
+  .challenge-error {
+    color: var(--fg);
+    font-size: 11px;
+    padding-top: 2px;
+  }
+  .challenge-error[hidden] { display: none; }
 </style>
 </head>
 <body class="theme-green">
@@ -191,10 +211,25 @@
       </div>
     </header>
 
-    <form id="challengeBar" class="challenge-bar" autocomplete="off" hidden>
-      <input id="challengeInput" type="text" aria-label="Challenge ID" autocomplete="off" spellcheck="false" placeholder="Paste Challenge ID (BT1-...)">
-      <button id="loadChallengeBtn" type="submit">Load</button>
-      <button id="cancelChallengeBtn" type="button">Cancel</button>
+    <form id="challengeBar" class="challenge-bar" autocomplete="off" novalidate hidden>
+      <div class="challenge-row">
+        <label for="packPairSel" class="challenge-label">Teacher Pack pair</label>
+        <select id="packPairSel" aria-label="Teacher Pack pair">
+          <option value="">Custom Challenge ID</option>
+        </select>
+        <label for="packGroupSel" class="challenge-label">Group</label>
+        <select id="packGroupSel" aria-label="Group">
+          <option value="A">Group A</option>
+          <option value="B">Group B</option>
+        </select>
+      </div>
+      <div class="challenge-row">
+        <label for="challengeInput" class="challenge-label">Challenge ID</label>
+        <input id="challengeInput" type="text" aria-label="Challenge ID" aria-invalid="false" autocomplete="off" spellcheck="false" placeholder="Select a pair above or paste BT1-...">
+        <button id="loadChallengeBtn" type="submit">Load</button>
+        <button id="cancelChallengeBtn" type="button">Cancel</button>
+      </div>
+      <div id="challengeError" class="challenge-error" hidden></div>
     </form>
 
     <main id="gameMain" aria-label="Game terminal">
@@ -671,13 +706,47 @@
     return { sourceId, sd, rl: Number(rlStr), pm: Number(pmStr), lg, steps };
   }
 
+  let statusTimer = null;
+  function setStatus(text) {
+    const el = document.getElementById("status");
+    if (statusTimer) { clearTimeout(statusTimer); statusTimer = null; }
+    if (text && el.textContent === text) {
+      el.textContent = "";
+      statusTimer = setTimeout(() => { statusTimer = null; el.textContent = text; }, 20);
+    } else {
+      el.textContent = text;
+    }
+  }
+
+  function clearChallengeError() {
+    const inp = document.getElementById("challengeInput");
+    const errEl = document.getElementById("challengeError");
+    inp.setAttribute("aria-invalid", "false");
+    inp.removeAttribute("aria-describedby");
+    errEl.textContent = "";
+    errEl.hidden = true;
+  }
+
+  function setChallengeError(msg, focusField = true) {
+    const bar = document.getElementById("challengeBar");
+    const inp = document.getElementById("challengeInput");
+    const errEl = document.getElementById("challengeError");
+    const fullMsg = "Challenge error: " + msg;
+    errEl.textContent = fullMsg;
+    errEl.hidden = false;
+    inp.setAttribute("aria-invalid", "true");
+    inp.setAttribute("aria-describedby", "challengeError");
+    setStatus(fullMsg);
+    if (focusField && !bar.hidden) inp.focus();
+  }
+
   function handleChallengePrompt(prompt, cb) {
     const ch = activeChallenge;
     if (!ch) return false;
     const out = ch.log + lineBuf;
-    if (out.includes("CARRIER LOST") || ch.prompts > 200) {
+    if (out.includes("CARRIER LOST - LAB POST-MORTEM") || ch.prompts > 200) {
       activeChallenge = null;
-      document.getElementById("status").textContent = "Challenge error: replay failed before reaching Leg " + ch.parsed.lg + ".";
+      setStatus("Challenge error: replay failed before reaching Leg " + ch.parsed.lg + ".");
       return false;
     }
     ch.prompts += 1;
@@ -686,7 +755,7 @@
       ch.menus += 1;
       if (ch.menus > 1) {
         activeChallenge = null;
-        document.getElementById("status").textContent = "Challenge error: returned to main menu before Leg " + ch.parsed.lg + ".";
+        setStatus("Challenge error: returned to main menu before Leg " + ch.parsed.lg + ".");
         return false;
       }
       ans = "1";
@@ -703,14 +772,16 @@
         const parsed = ch.parsed;
         activeChallenge = null;
         focusInputOnNextPrompt = true;
-        document.getElementById("status").textContent =
-          "Challenge ready: Leg " + parsed.lg + "/5 (Seed " + parsed.sd + ", " + CHALLENGE_ROLES[parsed.rl] + "). Choose route 1, 2, or 3." + storageNotice;
+        setStatus(
+          "Challenge ready: Leg " + parsed.lg + "/5 (Seed " + parsed.sd + ", " + CHALLENGE_ROLES[parsed.rl] +
+          "). Isolated practice disk (your logbook is unchanged). Choose route 1, 2, or 3." + storageNotice
+        );
         return false;
       }
       const step = ch.parsed.steps[curLeg - 1];
       if (!step) {
         activeChallenge = null;
-        document.getElementById("status").textContent = "Challenge error: unexpected leg " + curLeg + ".";
+        setStatus("Challenge error: unexpected leg " + curLeg + ".");
         return false;
       }
       ch.curLeg = curLeg;
@@ -741,23 +812,24 @@
     try {
       parsed = parseChallengeId(rawId);
     } catch (err) {
-      document.getElementById("status").textContent = "Challenge error: " + (err?.message || err);
+      setChallengeError(err?.message || String(err));
       return false;
     }
     let expectedId;
     try {
       expectedId = await computeSourceBuildId();
-    } catch (err) {
-      document.getElementById("status").textContent = "Challenge error: could not verify source build ID.";
+    } catch {
+      setChallengeError("could not verify source build ID.");
       return false;
     }
     if (parsed.sourceId !== expectedId) {
-      document.getElementById("status").textContent =
-        "Challenge error: build ID mismatch (expected " + expectedId + ", got " + parsed.sourceId + ").";
+      setChallengeError("build ID mismatch (expected " + expectedId + ", got " + parsed.sourceId + ").");
       return false;
     }
+    clearChallengeError();
     closeChallengeBar(false);
     document.getElementById("progSel").value = "BAUDTRAIL.bas";
+    enterChallengeSandbox();
     activeChallenge = { parsed, menus: 0, curLeg: 0, shopQueue: [], prompts: 0, log: "" };
     bootProgram("BAUDTRAIL.bas", true);
     return true;
@@ -766,6 +838,7 @@
   function closeChallengeBar(refocusBtn) {
     const bar = document.getElementById("challengeBar");
     const btn = document.getElementById("challengeBtn");
+    clearChallengeError();
     bar.hidden = true;
     btn.setAttribute("aria-expanded", "false");
     if (refocusBtn) btn.focus();
@@ -787,6 +860,7 @@
     if (focusInputOnNextPrompt) return true;
     const active = document.activeElement;
     if (!active || active === document.body || active === document.documentElement) return true;
+    if (active.closest && active.closest("#challengeBar")) return false;
     return ["cmdInput", "submitBtn", "skipLink", "progSel", "resetBtn", "repeatBtn"].includes(active.id);
   }
 
@@ -822,7 +896,7 @@
     getState() { return { ...dispState }; }
   };
 
-  // The one-file build carries its own copy of src/. The local server does not.
+  // The one-file build carries its own copy of src/ and the spoiler-free Teacher Pack catalog.
   const bundled = document.getElementById("bundledFiles");
   const files = bundled ? JSON.parse(bundled.textContent) : null;
   async function sourceText(name) {
@@ -832,28 +906,89 @@
     return resp.text();
   }
 
+  let teacherPackPairs = [];
+  async function loadTeacherPackCatalog() {
+    const el = document.getElementById("bundledTeacherPack");
+    let catalog = null;
+    if (el) {
+      try { catalog = JSON.parse(el.textContent); } catch { catalog = null; }
+    } else {
+      try {
+        const resp = await fetch("/teacher-pack.json");
+        if (resp.ok) catalog = await resp.json();
+      } catch { catalog = null; }
+    }
+    if (!catalog || !Array.isArray(catalog.pairs)) return;
+    teacherPackPairs = catalog.pairs;
+    const sel = document.getElementById("packPairSel");
+    while (sel.options.length > 1) sel.remove(1);
+    for (const p of teacherPackPairs) {
+      const opt = document.createElement("option");
+      opt.value = String(p.index);
+      opt.textContent = "Pair " + p.index + ": Seed " + p.seed + ", Leg " + p.leg + "/5 (" + p.roleName + ")";
+      sel.appendChild(opt);
+    }
+  }
+
+  function syncChallengeInputFromPicker() {
+    const pairVal = document.getElementById("packPairSel").value;
+    if (!pairVal) return;
+    const entry = teacherPackPairs.find((p) => String(p.index) === pairVal);
+    if (!entry) return;
+    const grp = document.getElementById("packGroupSel").value;
+    document.getElementById("challengeInput").value = grp === "B" ? entry.idB : entry.idA;
+    clearChallengeError();
+  }
+
   // Both the loader and unmodified jsbasic DOS use window.localStorage.
-  // Choose once per page so Reboot and the editor share the same disk.
+  // Normal play uses persistentStorage; Challenge ID replays run on a clean ephemeral
+  // practice disk so student logbooks, saves, and DILEMMA edits are never touched or leaked.
   let storageNotice;
+  let persistentStorage = null;
+  let activeStorage = null;
+  let challengeSandboxActive = false;
+
+  function makeMemoryStorage() {
+    const map = new Map();
+    return {
+      getItem(key) { return map.has(String(key)) ? map.get(String(key)) : null; },
+      setItem(key, value) { map.set(String(key), String(value)); },
+      removeItem(key) { map.delete(String(key)); }
+    };
+  }
+
   function prepareStorage() {
     if (storageNotice !== undefined) return;
     try {
       const key = "baudtrail/probe";
-      const storage = window.localStorage;
-      if (storage.getItem(key) === null) {
-        storage.setItem(key, "1");
-        storage.removeItem(key);
+      const nativeStorage = window.localStorage;
+      if (nativeStorage.getItem(key) === null) {
+        nativeStorage.setItem(key, "1");
+        nativeStorage.removeItem(key);
       }
+      persistentStorage = nativeStorage;
       storageNotice = "";
     } catch {
-      const files = new Map();
-      Object.defineProperty(window, "localStorage", { configurable: true, value: {
-        getItem(key) { return files.get(String(key)) ?? null; },
-        setItem(key, value) { files.set(String(key), String(value)); },
-        removeItem(key) { files.delete(String(key)); }
-      } });
+      persistentStorage = makeMemoryStorage();
       storageNotice = " Browser storage unavailable. Saves and logbook entries last only until you reload or close this page.";
     }
+    activeStorage = persistentStorage;
+    Object.defineProperty(window, "localStorage", {
+      configurable: true,
+      get() { return activeStorage; }
+    });
+  }
+
+  function enterChallengeSandbox() {
+    prepareStorage();
+    challengeSandboxActive = true;
+    activeStorage = makeMemoryStorage();
+  }
+
+  function exitChallengeSandbox() {
+    prepareStorage();
+    challengeSandboxActive = false;
+    activeStorage = persistentStorage;
   }
 
   async function preloadDataFiles() {
@@ -867,20 +1002,27 @@
       window.localStorage.setItem("vfs/" + f, encodeURIComponent(text));
     }
     // DILEMMA rewrites EVENTS.TXT. Refresh it only while it still matches the shipped copy.
+    // In Challenge mode activeStorage is a fresh ephemeral map, so shipped EVENTS.TXT always loads.
     const shipped = encodeURIComponent((await sourceText("EVENTS.TXT")).replace(/\r\n|\n/g, "\r"));
     const before = window.localStorage.getItem("vfs/EVENTS.ORG");
     const now = window.localStorage.getItem("vfs/EVENTS.TXT");
-    if (before === null || now === null || now === "null" || now === before) window.localStorage.setItem("vfs/EVENTS.TXT", shipped);
+    if (challengeSandboxActive || before === null || now === null || now === "null" || now === before) {
+      window.localStorage.setItem("vfs/EVENTS.TXT", shipped);
+    }
     window.localStorage.setItem("vfs/EVENTS.ORG", shipped);
   }
 
   let runToken = 0;
   let drawing = false;
   function bootProgram(progName, keepChallenge = false) {
-    if (!keepChallenge) activeChallenge = null;
+    if (!keepChallenge) {
+      activeChallenge = null;
+      exitChallengeSandbox();
+    }
     startProgram(progName).catch((err) => {
       activeChallenge = null;
-      document.getElementById("status").textContent = "Could not start " + progName + ": " + (err?.message || err);
+      exitChallengeSandbox();
+      setStatus("Could not start " + progName + ": " + (err?.message || err));
     });
   }
 
@@ -888,9 +1030,11 @@
     runToken += 1;
     const myToken = runToken;
     pendingReadLine = null; pendingReadChar = null;
-    document.getElementById("status").textContent = activeChallenge
-      ? "Replaying Challenge ID to Leg " + activeChallenge.parsed.lg + "/5..."
-      : "Loading " + progName + "...";
+    setStatus(
+      activeChallenge
+        ? "Replaying Challenge ID to Leg " + activeChallenge.parsed.lg + "/5..."
+        : "Loading " + progName + "..."
+    );
     prepareStorage();
     await preloadDataFiles();
     const src = await sourceText(progName);
@@ -905,7 +1049,7 @@
     runningProgram = basic.compile(src);
     runningProgram.init({ tty, hires, hires2: hires, lores, display, paddle: () => 0 });
     if (!activeChallenge) {
-      document.getElementById("status").textContent = "Running " + progName + " (100% Applesoft)" + storageNotice;
+      setStatus("Running " + progName + " (100% Applesoft)" + storageNotice);
     }
 
     function driver() {
@@ -917,7 +1061,7 @@
         catch (err) {
           activeChallenge = null;
           announce();
-          document.getElementById("status").textContent = "Error: " + (err.message || err);
+          setStatus("Error: " + (err.message || err));
           renderCRT();
           return;
         }
@@ -928,7 +1072,7 @@
       else if (st === basic.STATE_STOPPED) {
         activeChallenge = null;
         announce();
-        document.getElementById("status").textContent = "Program ended. Activate Reboot to restart.";
+        setStatus("Program ended. Activate Reboot to restart.");
       }
     }
     setTimeout(driver, 0);
@@ -996,11 +1140,27 @@
     const bar = document.getElementById("challengeBar");
     const btn = document.getElementById("challengeBtn");
     const opening = bar.hidden;
-    bar.hidden = !opening;
-    btn.setAttribute("aria-expanded", String(opening));
-    if (opening) document.getElementById("challengeInput").focus();
+    if (!opening) {
+      closeChallengeBar(false);
+      return;
+    }
+    bar.hidden = false;
+    btn.setAttribute("aria-expanded", "true");
+    document.getElementById("challengeInput").focus();
   });
   document.getElementById("cancelChallengeBtn").addEventListener("click", () => closeChallengeBar(true));
+  document.getElementById("challengeBar").addEventListener("keydown", (e) => {
+    if (e.key === "Escape") {
+      e.preventDefault();
+      closeChallengeBar(true);
+    }
+  });
+  document.getElementById("packPairSel").addEventListener("change", () => syncChallengeInputFromPicker());
+  document.getElementById("packGroupSel").addEventListener("change", () => syncChallengeInputFromPicker());
+  document.getElementById("challengeInput").addEventListener("input", () => {
+    document.getElementById("packPairSel").value = "";
+    clearChallengeError();
+  });
   document.getElementById("challengeBar").addEventListener("submit", (e) => {
     e.preventDefault();
     loadChallenge(document.getElementById("challengeInput").value);
@@ -1016,6 +1176,7 @@
     if (id) loadChallenge(id);
   });
 
+  loadTeacherPackCatalog();
   const initialChallenge = challengeFromHash();
   if (initialChallenge) {
     loadChallenge(initialChallenge).then((ok) => { if (!ok) bootProgram("BAUDTRAIL.bas"); });
