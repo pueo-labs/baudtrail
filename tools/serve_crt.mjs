@@ -8,6 +8,7 @@ import http from "node:http";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { resolveJsbasicDir } from "./run_bas.mjs";
+import { buildSpoilerFreePackCatalog } from "./teacher_pack.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(__dirname, "..");
@@ -49,6 +50,11 @@ const server = http.createServer((req, res) => {
   const urlPath = (req.url || "/").split("?")[0];
   if (urlPath === "/" || urlPath === "/index.html") {
     return send(res, 200, "text/html; charset=utf-8", fs.readFileSync(path.join(__dirname, "lab_crt.html")));
+  }
+  if (urlPath === "/teacher-pack.json") {
+    const packMd = fs.readFileSync(path.join(REPO_ROOT, "docs", "teacher-pack.md"), "utf8");
+    const catalog = buildSpoilerFreePackCatalog(packMd);
+    return send(res, 200, "application/json; charset=utf-8", JSON.stringify(catalog));
   }
   if (urlPath.startsWith("/src/")) {
     const name = urlPath.slice(5);

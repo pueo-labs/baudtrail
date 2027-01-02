@@ -1620,7 +1620,7 @@ export function renderTeacherPackMarkdown(pack) {
     "## How to run a pair in class (10 to 15 minutes)",
     "",
     "1. Split the class into Group A and Group B on `baudtrail-play.html` or Apple IIe floppies.",
-    "2. **In `baudtrail-play.html` (one-click offline replay):** Activate the `Challenge` button in the toolbar, paste the group's Challenge ID (`BT1-...`), and press Load (or open a local link with `#challenge=<Challenge ID>`). The player verifies the source build ID, replays unmodified `src/BAUDTRAIL.bas` up to the exact Leg route menu in under a second, and freezes at `CHOOSE ROUTE (1-3/?):`. On real Apple IIe floppies, follow the manual step list below on Mode `3` (Fast Lab) or Mode `1` (Lab Period, pressing Return on the lo-res map screen).",
+    "2. **In `baudtrail-play.html` (one-click offline replay):** Activate the `Challenge` button in the toolbar, pick the pair number and Group A or Group B from the spoiler-free Teacher Pack selector (or paste any `BT1-...` Challenge ID / open a local link with `#challenge=<Challenge ID>`), and press Load. The player verifies the source build ID, replays unmodified `src/BAUDTRAIL.bas` on an isolated practice disk (leaving the student's logbook, saves, and `DILEMMA` edits untouched), and freezes at `CHOOSE ROUTE (1-3/?):`. On real Apple IIe floppies, follow the manual step list below on Mode `3` (Fast Lab) or Mode `1` (Lab Period, pressing Return on the lo-res map screen).",
     "3. Freeze before anyone presses `1`, `2`, or `3`. Have Group A and Group B read their top HUD lines aloud to spot the **single clue** that differs.",
     "4. Ask both groups to predict which route wins and why before committing, then play out the rest of the run (or compare against the verified counterfactual table below).",
     "",
@@ -1758,7 +1758,9 @@ export function parseTeacherPackMarkdown(markdown) {
     const clueM = sec.match(/- \*\*Single visible clue:\*\* `([a-z0-9]+)`/);
     const bestM = sec.match(/- \*\*Best route switch:\*\* Group A -> \*\*\[([1-3])\][^\n]+\| Group B -> \*\*\[([1-3])\]/);
     const snM = sec.match(/PRNG `SN=(\d+)` \(pre-forecast `(\d+)`\)/);
-    if (!numM || !idAM || !idBM || !clueM || !bestM || !snM) {
+    const hudM = sec.match(/\| HUD \| `([^`]+)` \| `([^`]+)` \|/);
+    const gearM = sec.match(/\| Gear \| `([^`]+)` \| `([^`]+)` \|/);
+    if (!numM || !idAM || !idBM || !clueM || !bestM || !snM || !hudM || !gearM) {
       throw new Error(`Malformed pair section in docs/teacher-pack.md near: ${sec.slice(0, 80)}`);
     }
     pairs.push({
@@ -1769,10 +1771,45 @@ export function parseTeacherPackMarkdown(markdown) {
       bestA: Number(bestM[1]),
       bestB: Number(bestM[2]),
       sn: Number(snM[1]),
-      snBeforeWf: Number(snM[2])
+      snBeforeWf: Number(snM[2]),
+      hudA: hudM[1],
+      hudB: hudM[2],
+      gearA: gearM[1],
+      gearB: gearM[2]
     });
   }
   return { sourceId, pairs };
+}
+
+// Extracts a strictly spoiler-free catalog of published Teacher Pack pairs for the
+// offline browser player (zero clue names, zero best routes, zero counterfactuals).
+export function buildSpoilerFreePackCatalog(markdown) {
+  const { sourceId, pairs } = parseTeacherPackMarkdown(markdown);
+  return {
+    sourceId,
+    pairs: pairs.map((entry) => {
+      const parsedA = parseChallengeId(entry.idA);
+      const parsedB = parseChallengeId(entry.idB);
+      if (
+        parsedA.sourceId !== sourceId ||
+        parsedB.sourceId !== sourceId ||
+        parsedA.sd !== parsedB.sd ||
+        parsedA.rl !== parsedB.rl ||
+        parsedA.lg !== parsedB.lg
+      ) {
+        throw new Error(`Inconsistent pair #${entry.index} metadata in docs/teacher-pack.md`);
+      }
+      return {
+        index: entry.index,
+        seed: parsedA.sd,
+        role: parsedA.rl,
+        roleName: ROLE_NAMES[parsedA.rl],
+        leg: parsedA.lg,
+        idA: entry.idA,
+        idB: entry.idB
+      };
+    })
+  };
 }
 
 // Renders a spoiler-free classroom handout for Group A and Group B (zero clue or answer
@@ -1786,7 +1823,8 @@ export function renderStudentHandout(entry, { withKey = false } = {}) {
     "",
     "Instructions:",
     "1. Open baudtrail-play.html (offline) and activate the Challenge button.",
-    "2. Paste your group's Challenge ID below and press Load (or use #challenge=<ID>).",
+    `2. Pick Pair ${entry.index} and your group (Group A or Group B) from the Teacher Pack selector and press Load`,
+    "   (or paste your group's Challenge ID below / use #challenge=<ID>).",
     "   On an Apple IIe floppy, enter the manual steps instead.",
     "3. STOP at CHOOSE ROUTE (1-3/?): before pressing 1, 2, or 3.",
     "4. Compare your top HUD lines with the other group to find the ONE clue that differs.",

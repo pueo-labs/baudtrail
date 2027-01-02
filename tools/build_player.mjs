@@ -6,6 +6,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { PINNED_JSBASIC_COMMIT, resolveJsbasicDir } from "./run_bas.mjs";
+import { buildSpoilerFreePackCatalog } from "./teacher_pack.mjs";
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const read = (...p) => fs.readFileSync(path.join(...p), "utf8").replace(/\r\n/g, "\n");
@@ -23,9 +24,16 @@ function inline(name) {
 }
 
 const files = JSON.stringify(Object.fromEntries(NAMES.map((n) => [n, read(REPO_ROOT, "src", n)]))).replace(/</g, "\\u003c");
+const packCatalog = buildSpoilerFreePackCatalog(read(REPO_ROOT, "docs", "teacher-pack.md"));
+const packJson = JSON.stringify(packCatalog).replace(/</g, "\\u003c");
+if (packCatalog.pairs.length < 1) throw new Error("Teacher Pack catalog is empty");
+if (/("clue"|"bestA"|"bestB"|Counterfactual|TEACHER ANSWER KEY)/i.test(packJson)) {
+  throw new Error("Teacher Pack browser bundle contains forbidden spoiler metadata");
+}
 swap("<title>baudtrail - Room 204 CRT Lab Player (Tooling)</title>", `<title>baudtrail</title>
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval'; style-src 'unsafe-inline'">`);
 swap('<script src="/jsbasic/basic.js"></script>', `<script type="application/json" id="bundledFiles">${files}</script>
+<script type="application/json" id="bundledTeacherPack">${packJson}</script>
 <script type="text/plain" id="licenses">
 baudtrail and the jsbasic interpreter are both under the Apache License 2.0, copied below.
 jsbasic commit ${PINNED_JSBASIC_COMMIT}, unmodified. Its notice:

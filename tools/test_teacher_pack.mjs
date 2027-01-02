@@ -12,6 +12,7 @@ import { fileURLToPath } from "node:url";
 import {
   REPO_ROOT,
   RNG_PANEL_SIZE,
+  buildSpoilerFreePackCatalog,
   classifyCandidatePair,
   computeSourceId,
   parseChallengeId,
@@ -181,6 +182,22 @@ function runDeterminismAndCliTests(parsedDoc) {
   assert(
     teacherHandout.includes("TEACHER ANSWER KEY") && teacherHandout.includes("Quarters (QT)"),
     "Teacher handout (--with-key) appends the verified answer key"
+  );
+
+  // Spoiler-free browser Teacher Pack catalog check
+  const catalog = buildSpoilerFreePackCatalog(fs.readFileSync(PACK_DOC, "utf8"));
+  const catalogJson = JSON.stringify(catalog);
+  const allowedKeys = new Set(["index", "seed", "role", "roleName", "leg", "idA", "idB"]);
+  const keysExact = catalog.pairs.every((p) => {
+    const keys = Object.keys(p);
+    return keys.length === allowedKeys.size && keys.every((k) => allowedKeys.has(k));
+  });
+  assert(
+    catalog.sourceId === parsedDoc.sourceId &&
+      catalog.pairs.length === 10 &&
+      keysExact &&
+      !/("clue"|"bestA"|"bestB"|Quarters \(QT\)|Counterfactual|TEACHER ANSWER KEY)/i.test(catalogJson),
+    "buildSpoilerFreePackCatalog emits all 10 pairs with exact non-spoiler keys and zero answer leakage"
   );
 
   // CLI --verify-pair positive and planted negative controls on unmodified src/BAUDTRAIL.bas

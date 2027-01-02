@@ -9,7 +9,7 @@ No Applesoft source, DOS 3.3 data file, lab card, scoring rule, or floppy disk i
 ## How to run a pair in class (10 to 15 minutes)
 
 1. Split the class into Group A and Group B on `baudtrail-play.html` or Apple IIe floppies.
-2. **In `baudtrail-play.html` (one-click offline replay):** Activate the `Challenge` button in the toolbar, paste the group's Challenge ID (`BT1-...`), and press Load (or open a local link with `#challenge=<Challenge ID>`). The player verifies the source build ID, replays unmodified `src/BAUDTRAIL.bas` up to the exact Leg route menu in under a second, and freezes at `CHOOSE ROUTE (1-3/?):`. On real Apple IIe floppies, follow the manual step list below on Mode `3` (Fast Lab) or Mode `1` (Lab Period, pressing Return on the lo-res map screen).
+2. **In `baudtrail-play.html` (one-click offline replay):** Activate the `Challenge` button in the toolbar, pick the pair number and Group A or Group B from the spoiler-free Teacher Pack selector (or paste any `BT1-...` Challenge ID / open a local link with `#challenge=<Challenge ID>`), and press Load. The player verifies the source build ID, replays unmodified `src/BAUDTRAIL.bas` on an isolated practice disk (leaving the student's logbook, saves, and `DILEMMA` edits untouched), and freezes at `CHOOSE ROUTE (1-3/?):`. On real Apple IIe floppies, follow the manual step list below on Mode `3` (Fast Lab) or Mode `1` (Lab Period, pressing Return on the lo-res map screen).
 3. Freeze before anyone presses `1`, `2`, or `3`. Have Group A and Group B read their top HUD lines aloud to spot the **single clue** that differs.
 4. Ask both groups to predict which route wins and why before committing, then play out the rest of the run (or compare against the verified counterfactual table below).
 
